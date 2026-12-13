@@ -1,0 +1,6 @@
+{
+  "name": "Elemental Arena UI Studio",
+  "description": "Complete 2D Roblox MOBA UI asset library, interactive HUD composer, and transparent PNG exporter for Elemental Arena.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

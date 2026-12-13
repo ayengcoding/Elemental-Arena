@@ -17,10 +17,10 @@ export const DesignSystemView: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8 w-full">
       <div>
-        <h2 className="text-xl font-bold text-white">Elemental Arena Visual Identity & Specs</h2>
-        <p className="text-sm text-slate-400 mt-1">
+        <h2 className="text-lg sm:text-xl font-bold text-white">Elemental Arena Visual Identity & Specs</h2>
+        <p className="text-xs sm:text-sm text-slate-400 mt-1">
           Consistent palette, thin-outline geometry, and 17-folder Roblox asset hierarchy shared across all 6 batches.
         </p>
       </div>
@@ -28,7 +28,7 @@ export const DesignSystemView: React.FC = () => {
       {/* Palette */}
       <section className="space-y-3">
         <h3 className="text-sm font-semibold text-slate-200">Color System</h3>
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
           {swatches.map((s) => (
             <div key={s.name} className="rounded-xl bg-[#101220] border border-slate-800/80 p-3 space-y-2">
               <div
@@ -48,7 +48,7 @@ export const DesignSystemView: React.FC = () => {
       {/* Rules */}
       <section className="space-y-3">
         <h3 className="text-sm font-semibold text-slate-200">Production & Roblox Engineering Rules</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
           {DESIGN_SYSTEM_RULES.map((rule) => (
             <div key={rule.title} className="rounded-xl bg-[#101220] border border-slate-800/80 p-4">
               <div className="text-sm font-semibold text-white">{rule.title}</div>
@@ -61,14 +61,14 @@ export const DesignSystemView: React.FC = () => {
       {/* 17-Folder Inventory */}
       <section className="space-y-3">
         <h3 className="text-sm font-semibold text-slate-200">17-Folder Output Architecture</h3>
-        <div className="rounded-xl bg-[#101220] border border-slate-800/80 overflow-hidden">
-          <table className="w-full text-left text-xs">
+        <div className="rounded-xl bg-[#101220] border border-slate-800/80 overflow-x-auto w-full">
+          <table className="w-full min-w-[520px] text-left text-xs">
             <thead className="border-b border-slate-800 text-slate-400">
               <tr>
-                <th className="py-2.5 px-4 font-medium">Folder</th>
-                <th className="py-2.5 px-4 font-medium">Batch</th>
-                <th className="py-2.5 px-4 font-medium text-right">Base Assets</th>
-                <th className="py-2.5 px-4 font-medium text-right">Exported Files (incl. states)</th>
+                <th className="py-2.5 px-3 sm:px-4 font-medium">Folder</th>
+                <th className="py-2.5 px-3 sm:px-4 font-medium">Batch</th>
+                <th className="py-2.5 px-3 sm:px-4 font-medium text-right">Base Assets</th>
+                <th className="py-2.5 px-3 sm:px-4 font-medium text-right">Exported Files (incl. states)</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
@@ -77,10 +77,10 @@ export const DesignSystemView: React.FC = () => {
                 const totalFiles = items.reduce((acc, item) => acc + (item.states?.length ?? 1), 0);
                 return (
                   <tr key={folder.id} className="hover:bg-slate-800/30">
-                    <td className="py-2.5 px-4 font-mono text-violet-300">{folder.title}</td>
-                    <td className="py-2.5 px-4 text-slate-300 capitalize">{folder.batch.replace('batch', 'Batch ')}</td>
-                    <td className="py-2.5 px-4 text-right font-mono tabular-nums text-slate-200">{items.length}</td>
-                    <td className="py-2.5 px-4 text-right font-mono tabular-nums text-amber-300">{totalFiles}</td>
+                    <td className="py-2.5 px-3 sm:px-4 font-mono text-violet-300">{folder.title}</td>
+                    <td className="py-2.5 px-3 sm:px-4 text-slate-300 capitalize">{folder.batch.replace('batch', 'Batch ')}</td>
+                    <td className="py-2.5 px-3 sm:px-4 text-right font-mono tabular-nums text-slate-200">{items.length}</td>
+                    <td className="py-2.5 px-3 sm:px-4 text-right font-mono tabular-nums text-amber-300">{totalFiles}</td>
                   </tr>
                 );
               })}

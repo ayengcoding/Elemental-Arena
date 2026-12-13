@@ -182,14 +182,14 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#080910] text-slate-100">
-      {/* Top Bar Contract: 3 zones separated by gap-8 */}
-      <header className="sticky top-0 z-40 h-14 px-4 sm:px-6 bg-[#0B0D18]/95 backdrop-blur border-b border-slate-800/80 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+      {/* Top Bar Contract: 3 zones separated cleanly without mobile crowding */}
+      <header className="sticky top-0 z-40 h-14 px-3 sm:px-6 bg-[#0B0D18]/95 backdrop-blur border-b border-slate-800/80 flex items-center justify-between gap-3 w-full">
+        <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
             aria-label="Open mobile menu"
-            className="lg:hidden p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/80 cursor-pointer"
+            className="lg:hidden p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/80 cursor-pointer shrink-0"
           >
             <Menu className="w-5 h-5" />
           </button>
@@ -199,13 +199,13 @@ export default function App() {
               e.preventDefault();
               setActiveTab('batches');
             }}
-            className="font-display text-sm sm:text-base font-bold tracking-tight text-white whitespace-nowrap shrink-0"
+            className="font-display text-sm sm:text-base font-bold tracking-tight text-white whitespace-nowrap truncate"
           >
             Elemental Arena
           </a>
         </div>
 
-        <nav className="hidden sm:flex items-center gap-6 text-sm font-medium">
+        <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
           {(
             [
               { id: 'batches', label: 'Asset Batches' },
@@ -229,28 +229,6 @@ export default function App() {
         </nav>
 
         <div className="flex items-center gap-2 shrink-0">
-          <nav className="flex sm:hidden items-center gap-2 text-xs font-medium">
-            {(
-              [
-                { id: 'batches', label: 'Batches' },
-                { id: 'preview', label: 'Preview' },
-                { id: 'design-system', label: 'Specs' },
-              ] as const
-            ).map((nav) => (
-              <button
-                key={nav.id}
-                type="button"
-                onClick={() => setActiveTab(nav.id)}
-                className={`px-2 py-1 rounded transition-colors cursor-pointer ${
-                  activeTab === nav.id
-                    ? 'bg-violet-600 text-white font-semibold'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                {nav.label}
-              </button>
-            ))}
-          </nav>
           <button
             type="button"
             onClick={() => handleExportZip('all')}
@@ -258,12 +236,14 @@ export default function App() {
             className="px-3 py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-60"
           >
             <Download className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">
+            <span className="hidden sm:inline">
               {exportStatus?.active
                 ? `Exporting ${exportStatus.done}/${exportStatus.total}`
                 : `Export ZIP (${totalLibraryFiles})`}
             </span>
-            <span className="inline md:hidden">ZIP</span>
+            <span className="inline sm:hidden">
+              {exportStatus?.active ? `${exportStatus.done}/${exportStatus.total}` : 'Export ZIP'}
+            </span>
           </button>
         </div>
       </header>
@@ -275,7 +255,7 @@ export default function App() {
           onClick={() => setMobileMenuOpen(false)}
         >
           <div
-            className="w-72 bg-[#0A0C16] border-r border-slate-800 p-4 flex flex-col gap-6 h-full overflow-y-auto"
+            className="w-72 max-w-[85vw] bg-[#0A0C16] border-r border-slate-800 p-4 flex flex-col gap-6 h-full overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
@@ -283,7 +263,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -356,7 +336,7 @@ export default function App() {
       )}
 
       {/* Main Workspace */}
-      <div className="flex-1 flex min-h-0">
+      <div className="flex-1 flex min-h-0 w-full">
         {/* Left Sidebar: 6 Batches + 17 Folders */}
         <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-slate-800/80 bg-[#0A0C16] p-4 gap-6 overflow-y-auto">
           <div>
@@ -423,20 +403,44 @@ export default function App() {
         </aside>
 
         {/* Main Viewport */}
-        <main className="flex-1 min-w-0 p-3 sm:p-6 lg:p-8 overflow-y-auto">
-          <div className="w-full max-w-full lg:max-w-7xl mx-auto space-y-6">
+        <main className="flex-1 min-w-0 w-full px-3 py-3 sm:p-6 lg:p-8 overflow-y-auto overflow-x-hidden">
+          <div className="w-full max-w-full lg:max-w-7xl mx-auto space-y-4 sm:space-y-6">
+            {/* Full-Width Mobile Workspace Tabs */}
+            <div className="grid grid-cols-3 md:hidden gap-1 p-1 rounded-xl bg-[#101220] border border-slate-800/80 w-full">
+              {(
+                [
+                  { id: 'batches', label: 'Batches' },
+                  { id: 'preview', label: 'Preview' },
+                  { id: 'design-system', label: 'Design Specs' },
+                ] as const
+              ).map((nav) => (
+                <button
+                  key={nav.id}
+                  type="button"
+                  onClick={() => setActiveTab(nav.id)}
+                  className={`py-2 px-2 rounded-lg text-xs font-medium text-center transition-colors cursor-pointer ${
+                    activeTab === nav.id
+                      ? 'bg-violet-600 text-white font-semibold'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  {nav.label}
+                </button>
+              ))}
+            </div>
+
             {activeTab === 'design-system' ? (
               <DesignSystemView />
             ) : activeTab === 'preview' ? (
-              <div className="space-y-4">
+              <div className="space-y-4 w-full">
                 {/* Batch Switcher for Preview */}
-                <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-[#101220] border border-slate-800/80 w-fit">
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 p-1.5 rounded-xl bg-[#101220] border border-slate-800/80 w-full sm:w-fit">
                   {BATCHES.map((b) => (
                     <button
                       key={b.id}
                       type="button"
                       onClick={() => setActiveBatch(b.id)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                      className={`px-3 py-2 sm:py-1.5 rounded-lg text-xs font-medium whitespace-nowrap truncate cursor-pointer transition-colors ${
                         activeBatch === b.id
                           ? 'bg-violet-600 text-white'
                           : 'text-slate-400 hover:text-slate-200'
@@ -451,11 +455,11 @@ export default function App() {
             ) : (
               <>
                 {/* Batch Header & Approval Bar */}
-                <div className="rounded-2xl bg-[#101220] border border-slate-800/80 p-5 space-y-4">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="space-y-1 max-w-2xl">
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400 font-mono">
-                        <span>
+                <div className="rounded-2xl bg-[#101220] border border-slate-800/80 p-3.5 sm:p-5 space-y-4 w-full">
+                  <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                    <div className="space-y-1 max-w-2xl min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400 font-mono">
+                        <span className="truncate max-w-full">
                           {selectedFolder !== 'all' ? selectedFolder : `Batch ${currentBatchMeta.number} of 6`}
                         </span>
                         <span aria-hidden="true">·</span>
@@ -467,7 +471,7 @@ export default function App() {
                           {approvedBatches[activeBatch] ? 'Approved' : 'Ready for Review'}
                         </span>
                       </div>
-                      <h1 className="text-xl font-bold text-white">
+                      <h1 className="text-lg sm:text-xl font-bold text-white break-words">
                         {selectedFolder !== 'all' ? selectedFolder : currentBatchMeta.title}
                       </h1>
                       <p className="text-xs text-slate-400 leading-relaxed">
@@ -475,12 +479,12 @@ export default function App() {
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto shrink-0">
                       <button
                         type="button"
                         onClick={() => handleExportZip('batch')}
                         disabled={Boolean(exportStatus?.active)}
-                        className="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                        className="w-full sm:w-auto px-3.5 py-2.5 sm:py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" />
                         Download Batch ZIP
@@ -489,7 +493,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={handleApproveAndNext}
-                        className="px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                        className="w-full sm:w-auto px-3.5 py-2.5 sm:py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                       >
                         <Check className="w-3.5 h-3.5" />
                         {currentBatchMeta.number < 6
@@ -501,13 +505,13 @@ export default function App() {
                   </div>
 
                   {/* Mobile Batch Strip */}
-                  <div className="flex lg:hidden flex-wrap gap-1.5 pt-2 border-t border-slate-800/80">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:hidden gap-1.5 pt-3 border-t border-slate-800/80 w-full">
                     {BATCHES.map((b) => (
                       <button
                         key={b.id}
                         type="button"
                         onClick={() => handleSelectBatch(b.id)}
-                        className={`px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer ${
+                        className={`px-2.5 py-2 rounded-lg text-xs font-medium text-left truncate cursor-pointer ${
                           activeBatch === b.id
                             ? 'bg-violet-600 text-white'
                             : 'bg-slate-800/70 text-slate-300'
@@ -520,16 +524,16 @@ export default function App() {
                 </div>
 
                 {/* Collapsible Visual Preview */}
-                <div className="rounded-2xl bg-[#101220] border border-slate-800/80 p-5">
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
-                      <Layers className="w-4 h-4 text-violet-400" />
-                      Batch {currentBatchMeta.number} Visual Preview
+                <div className="rounded-2xl bg-[#101220] border border-slate-800/80 p-3.5 sm:p-5 w-full">
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-200 min-w-0">
+                      <Layers className="w-4 h-4 text-violet-400 shrink-0" />
+                      <span className="truncate">Batch {currentBatchMeta.number} Visual Preview</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => setShowInlinePreview((v) => !v)}
-                      className="text-xs text-violet-300 hover:text-violet-200 cursor-pointer"
+                      className="text-xs text-violet-300 hover:text-violet-200 cursor-pointer shrink-0 py-1 px-2"
                     >
                       {showInlinePreview ? 'Hide Preview' : 'Show Preview'}
                     </button>
@@ -538,30 +542,30 @@ export default function App() {
                 </div>
 
                 {/* Filter & Transparency Controls */}
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="relative flex-1 min-w-[220px] max-w-sm">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 w-full">
+                  <div className="relative w-full sm:flex-1 sm:max-w-sm">
                     <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Filter assets by name or folder..."
-                      className="w-full pl-9 pr-3 py-2 rounded-lg bg-[#101220] border border-slate-800 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-violet-500"
+                      className="w-full pl-9 pr-3 py-2.5 sm:py-2 rounded-lg bg-[#101220] border border-slate-800 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-violet-500"
                     />
                   </div>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
                     {selectedFolder !== 'all' && (
                       <button
                         type="button"
                         onClick={() => setSelectedFolder('all')}
-                        className="text-xs text-violet-300 hover:text-violet-200 cursor-pointer"
+                        className="text-xs text-violet-300 hover:text-violet-200 cursor-pointer text-left sm:text-right"
                       >
                         Show all folders in Batch {currentBatchMeta.number}
                       </button>
                     )}
 
-                    <div className="flex items-center gap-1 p-1 rounded-lg bg-[#101220] border border-slate-800">
+                    <div className="grid grid-cols-3 sm:flex items-center gap-1 p-1 rounded-lg bg-[#101220] border border-slate-800 w-full sm:w-auto">
                       {(
                         [
                           { id: 'dark-alpha', label: 'Dark Alpha' },
@@ -573,7 +577,7 @@ export default function App() {
                           key={bg.id}
                           type="button"
                           onClick={() => setSurfaceBg(bg.id)}
-                          className={`px-2.5 py-1 rounded text-[11px] font-medium cursor-pointer transition-colors ${
+                          className={`px-2.5 py-1.5 sm:py-1 rounded text-[11px] font-medium text-center cursor-pointer transition-colors ${
                             surfaceBg === bg.id
                               ? 'bg-violet-600 text-white'
                               : 'text-slate-400 hover:text-slate-200'
@@ -588,7 +592,7 @@ export default function App() {
 
                 {/* Asset Folders Grid */}
                 {groupedByFolder.length === 0 ? (
-                  <div className="rounded-2xl bg-[#101220] border border-slate-800/80 p-10 text-center space-y-2">
+                  <div className="rounded-2xl bg-[#101220] border border-slate-800/80 p-8 sm:p-10 text-center space-y-2 w-full">
                     <p className="text-sm font-medium text-slate-200">No assets match "{searchQuery}"</p>
                     <button
                       type="button"
@@ -599,20 +603,22 @@ export default function App() {
                     </button>
                   </div>
                 ) : (
-                  <div className="space-y-8">
+                  <div className="space-y-8 w-full">
                     {groupedByFolder.map(([folderId, assets]) => (
-                      <section key={folderId} className="space-y-3">
-                        <div className="flex items-center justify-between border-b border-slate-800/80 pb-2">
-                          <div className="flex items-center gap-2">
-                            <FolderOpen className="w-4 h-4 text-amber-400" />
-                            <h2 className="font-mono text-sm font-semibold text-white">{folderId}</h2>
+                      <section key={folderId} className="space-y-3 w-full">
+                        <div className="flex items-center justify-between gap-2 border-b border-slate-800/80 pb-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <FolderOpen className="w-4 h-4 text-amber-400 shrink-0" />
+                            <h2 className="font-mono text-xs sm:text-sm font-semibold text-white truncate">
+                              {folderId}
+                            </h2>
                           </div>
-                          <span className="text-xs font-mono tabular-nums text-slate-400">
+                          <span className="text-xs font-mono tabular-nums text-slate-400 shrink-0">
                             {assets.length} items
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 w-full">
                           {assets.map((asset) => {
                             const activeState =
                               cardStates[asset.id] ?? (asset.states?.[0] ?? 'default');
@@ -624,7 +630,7 @@ export default function App() {
                             return (
                               <div
                                 key={asset.id}
-                                className="rounded-xl bg-[#101220] border border-slate-800/80 overflow-hidden flex flex-col justify-between"
+                                className="rounded-xl bg-[#101220] border border-slate-800/80 overflow-hidden flex flex-col justify-between w-full"
                               >
                                 {/* Transparent Preview Box */}
                                 <div
@@ -640,7 +646,7 @@ export default function App() {
                                   <div className="w-full h-full flex items-center justify-center transition-transform duration-150 group-hover:scale-[1.03]">
                                     {renderAssetVisual(asset, activeState, `card_${asset.id}`)}
                                   </div>
-                                  <div className="absolute top-2.5 right-2.5 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
+                                  <div className="absolute top-2.5 right-2.5 opacity-75 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex items-center gap-1">
                                     <span className="p-1.5 rounded-md bg-black/70 text-slate-200">
                                       <Eye className="w-3.5 h-3.5" />
                                     </span>

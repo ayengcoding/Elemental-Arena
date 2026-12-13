@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AssetState, BatchId } from '../types/assets';
 import { ASSET_CATALOG, RASTER_ARTWORK } from '../data/assetCatalog';
 import { renderAssetVisual } from '../assets/renderers/renderAsset';
@@ -8,6 +8,56 @@ interface LivePreviewComposerProps {
 }
 
 const byId = (id: string) => ASSET_CATALOG.find((a) => a.id === id)!;
+
+const BASE_STAGE_WIDTH = 900;
+const BASE_STAGE_HEIGHT = 506.25;
+
+interface ResponsiveStageProps {
+  className?: string;
+  children: React.ReactNode;
+}
+
+const ResponsiveStage: React.FC<ResponsiveStageProps> = ({ className = '', children }) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [containerWidth, setContainerWidth] = useState(BASE_STAGE_WIDTH);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const updateSize = () => {
+      const w = el.clientWidth;
+      if (w > 0) setContainerWidth(w);
+    };
+
+    updateSize();
+    const observer = new ResizeObserver(updateSize);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const scale = containerWidth / BASE_STAGE_WIDTH;
+  const scaledHeight = Math.max(160, Math.round(BASE_STAGE_HEIGHT * scale));
+
+  return (
+    <div
+      ref={containerRef}
+      className="w-full relative overflow-hidden rounded-xl border border-violet-500/25"
+      style={{ height: `${scaledHeight}px` }}
+    >
+      <div
+        className={`absolute top-0 left-0 origin-top-left select-none ${className}`}
+        style={{
+          width: `${BASE_STAGE_WIDTH}px`,
+          height: `${BASE_STAGE_HEIGHT}px`,
+          transform: `scale(${scale})`,
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+};
 
 export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ activeBatch }) => {
   // Batch 1 state
@@ -81,8 +131,8 @@ export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ active
     const hero = heroes[heroIndex % heroes.length];
 
     return (
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="space-y-3 w-full">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-semibold text-slate-100">
               Interactive Lobby Screen Composition (Mobile & Desktop 16:9)
@@ -91,15 +141,14 @@ export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ active
               Empty UI assets composed with simulated dynamic Roblox TextLabels — center hero bust stays completely unobstructed.
             </p>
           </div>
-          <div className="flex items-center gap-2 text-xs text-slate-400 font-mono">
+          <div className="flex items-center gap-2 text-xs text-slate-400 font-mono shrink-0">
             <span>Mode: {selectedMode.toUpperCase()}</span>
             <span>·</span>
             <span>Hero: {hero.name}</span>
           </div>
         </div>
 
-      <div className="w-full overflow-x-auto pb-2">
-        <div className="min-w-[600px] w-full relative aspect-video rounded-xl overflow-hidden border border-violet-500/25 bg-[#0A0817] select-none">
+        <ResponsiveStage className="bg-[#0A0817]">
           {/* Subtle atmospheric backdrop */}
           <img
             src={RASTER_ARTWORK.loadingBackdrop}
@@ -110,7 +159,7 @@ export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ active
           <div className="absolute inset-0 bg-gradient-to-r from-[#0A0716]/90 via-[#140A29]/45 to-[#0A0716]/90" />
 
           {/* Top Bar: Profile + Shortcuts */}
-          <div className="relative z-10 flex items-center justify-between px-4 pt-3">
+          <div className="relative z-10 flex items-center justify-between px-5 pt-3.5">
             {/* Profile cluster */}
             <div className="flex items-center gap-2.5">
               <div className="relative w-11 h-11">
@@ -144,7 +193,7 @@ export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ active
                 </div>
                 <span className="relative z-10 text-[10px] font-bold font-mono text-amber-300">42</span>
               </div>
-              <div className="hidden sm:flex flex-col gap-0.5 w-28">
+              <div className="flex flex-col gap-0.5 w-28">
                 <div className="relative h-2.5">
                   <div className="absolute inset-0">
                     {renderAssetVisual(byId('profile_xp_bar_bg'), 'default', 'lp_xpbg')}
@@ -160,7 +209,7 @@ export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ active
             </div>
 
             {/* Right top shortcuts */}
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               {[
                 { id: 'shortcut_events', label: 'Events' },
                 { id: 'shortcut_battlepass', label: 'Pass' },
@@ -175,16 +224,16 @@ export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ active
                   className="flex flex-col items-center gap-0.5 px-1.5 py-1 rounded-lg hover:bg-violet-500/15 transition-colors cursor-pointer"
                 >
                   <div className="w-7 h-7">{renderAssetVisual(byId(sc.id), 'default', `lp_${sc.id}`)}</div>
-                  <span className="text-[9px] text-violet-200 hidden md:block">{sc.label}</span>
+                  <span className="text-[9px] text-violet-200">{sc.label}</span>
                 </button>
               ))}
             </div>
           </div>
 
           {/* Main 3-column lobby body */}
-          <div className="relative z-10 grid grid-cols-12 items-center h-[calc(100%-64px)] px-4 pb-3 gap-2">
+          <div className="relative z-10 grid grid-cols-12 items-center h-[calc(100%-64px)] px-5 pb-4 gap-3">
             {/* Left Nav Rail */}
-            <div className="col-span-3 flex flex-col gap-1.5 max-w-[168px]">
+            <div className="col-span-3 flex flex-col gap-1.5 max-w-[172px]">
               {(
                 [
                   { key: 'home', icon: 'nav_icon_home', label: 'Lobby' },
@@ -200,7 +249,7 @@ export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ active
                     key={item.key}
                     type="button"
                     onClick={() => setActiveNav(item.key)}
-                    className="relative h-9 w-full flex items-center px-3 gap-2 text-left cursor-pointer group"
+                    className="relative h-10 w-full flex items-center px-3 gap-2 text-left cursor-pointer group"
                   >
                     <div className="absolute inset-0">
                       {renderAssetVisual(
@@ -223,7 +272,7 @@ export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ active
 
             {/* Center Unobstructed Hero Stage */}
             <div className="col-span-5 h-full flex flex-col items-center justify-end pb-1 relative">
-              <div className="relative flex items-center justify-center w-full h-[76%]">
+              <div className="relative flex items-center justify-center w-full h-[75%]">
                 <button
                   type="button"
                   onClick={() => setHeroIndex((i) => (i + 1) % 2)}
@@ -338,7 +387,7 @@ export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ active
               </button>
             </div>
           </div>
-        </div>
+        </ResponsiveStage>
       </div>
     );
   }
@@ -356,8 +405,8 @@ export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ active
     type DraftStatusKey = keyof typeof statusLabels;
 
     return (
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="space-y-3 w-full">
+        <div className="flex flex-col gap-2.5">
           <div>
             <h3 className="text-sm font-semibold text-slate-100">
               Interactive Hero Selection & 5v5 Matchmaking Screen
@@ -366,13 +415,13 @@ export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ active
               Test status banner variations, team slots, banned/locked/selected frames, and Lock-In confirmation.
             </p>
           </div>
-          <div className="flex flex-wrap gap-1">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 w-full">
             {(Object.keys(statusLabels) as DraftStatusKey[]).map((st) => (
               <button
                 key={st}
                 type="button"
                 onClick={() => setDraftStatus(st)}
-                className={`px-2 py-1 rounded text-[11px] font-medium cursor-pointer transition-colors ${
+                className={`px-2.5 py-1.5 rounded-md text-[11px] font-medium cursor-pointer transition-colors text-center truncate ${
                   draftStatus === st
                     ? 'bg-violet-600 text-white'
                     : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'
@@ -384,8 +433,7 @@ export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ active
           </div>
         </div>
 
-      <div className="w-full overflow-x-auto pb-2">
-        <div className="min-w-[600px] w-full relative aspect-video rounded-xl overflow-hidden border border-violet-500/25 bg-[#090B15] p-3 flex flex-col justify-between select-none">
+        <ResponsiveStage className="bg-[#090B15] p-3.5 flex flex-col justify-between">
           {/* Top Status Banner */}
           <div className="flex justify-center">
             <div className="relative w-80 h-11 flex items-center justify-center">
@@ -552,15 +600,15 @@ export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ active
               </div>
             </div>
           </div>
-        </div>
+        </ResponsiveStage>
       </div>
     );
   }
 
   if (activeBatch === 'batch3') {
     return (
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="space-y-3 w-full">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-semibold text-slate-100">
               3-Layer Separated Loading Screen Preview
@@ -569,30 +617,29 @@ export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ active
               Drag progress slider to test Roblox dynamic UDim2 fill resizing inside the separated Frame, Track, and Fill layers.
             </p>
           </div>
-          <div className="flex items-center gap-4">
-            <label className="flex items-center gap-2 text-xs text-slate-300">
-              <span className="font-mono tabular-nums w-12">{loadPct}%</span>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full sm:w-auto">
+            <label className="flex items-center gap-2.5 text-xs text-slate-300 w-full sm:w-auto">
+              <span className="font-mono tabular-nums w-10 shrink-0">{loadPct}%</span>
               <input
                 type="range"
                 min={0}
                 max={100}
                 value={loadPct}
                 onChange={(e) => setLoadPct(Number(e.target.value))}
-                className="accent-violet-500 w-32"
+                className="accent-violet-500 flex-1 sm:w-32"
               />
             </label>
             <button
               type="button"
               onClick={() => setExplodeLayers((v) => !v)}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-violet-600/25 border border-violet-500/40 text-violet-200 hover:bg-violet-600/40 cursor-pointer"
+              className="w-full sm:w-auto px-3 py-2 rounded-lg text-xs font-medium bg-violet-600/25 border border-violet-500/40 text-violet-200 hover:bg-violet-600/40 cursor-pointer whitespace-nowrap"
             >
               {explodeLayers ? 'Combine 3 Layers' : 'Inspect 3 Layers'}
             </button>
           </div>
         </div>
 
-      <div className="w-full overflow-x-auto pb-2">
-        <div className="min-w-[600px] w-full relative aspect-video rounded-xl overflow-hidden border border-violet-500/25 bg-[#090B15] flex flex-col justify-between p-5 select-none">
+        <ResponsiveStage className="bg-[#090B15] flex flex-col justify-between p-5">
           <img
             src={RASTER_ARTWORK.loadingBackdrop}
             alt="Loading backdrop"
@@ -680,118 +727,128 @@ export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ active
               Loading Arena Assets · {loadPct}%
             </span>
           </div>
-        </div>
+        </ResponsiveStage>
       </div>
     );
   }
 
   if (activeBatch === 'batch4') {
+    const handleJoystickPointer = (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.buttons !== 1 && e.pointerType !== 'touch') return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const normFactor = rect.width > 0 ? 128 / rect.width : 1;
+      const rawDx = (e.clientX - (rect.left + rect.width / 2)) * normFactor;
+      const rawDy = (e.clientY - (rect.top + rect.height / 2)) * normFactor;
+      const dx = Math.max(-28, Math.min(28, rawDx));
+      const dy = Math.max(-28, Math.min(28, rawDy));
+      setJoyOffset({ x: dx, y: dy });
+    };
+
     return (
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="space-y-3 w-full">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-semibold text-slate-100">
-              Interactive Mobile MOBA Battlefield HUD
+              Interactive 3D-Sculpted Mobile MOBA Battlefield HUD
             </h3>
             <p className="text-xs text-slate-400">
-              Center battlefield remains unobstructed. Click any skill icon to cycle states (Ready / Selected / Cooldown / Disabled).
+              Center battlefield remains unobstructed. Tap any 3D skill medallion to cycle states (Ready / Selected / Cooldown / Disabled).
             </p>
           </div>
-          <span className="text-xs font-mono text-violet-300">Mobile First · 16:9 Safe Area</span>
+          <span className="text-xs font-mono text-violet-300 shrink-0">3D Sculpted · 16:9 Safe Area</span>
         </div>
 
-      <div className="w-full overflow-x-auto pb-2">
-        <div className="min-w-[600px] w-full relative aspect-video rounded-xl overflow-hidden border border-violet-500/25 bg-[#080912] select-none">
+        <ResponsiveStage className="bg-[#080912]">
           {/* Battlefield floor preview */}
           <img
             src={RASTER_ARTWORK.lobbyArenaPreview}
             alt="Battlefield"
             referrerPolicy="no-referrer"
-            className="absolute inset-0 w-full h-full object-cover opacity-55"
+            className="absolute inset-0 w-full h-full object-cover opacity-60"
           />
 
           {/* Center Battlefield Targeting Indicators */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <div className="relative w-44 h-44 flex items-center justify-center">
+            <div className="relative w-48 h-48 flex items-center justify-center">
               {renderAssetVisual(byId('attack_range_circle'), 'default', 'lp_arc')}
-              <div className="absolute w-20 h-20">
+              <div className="absolute w-24 h-24">
                 {renderAssetVisual(byId('target_selection_ring'), 'default', 'lp_tsr')}
               </div>
-              <div className="absolute -top-3 w-24 h-4">
+              <div className="absolute -top-3 w-28 h-4.5">
                 {renderAssetVisual(byId('enemy_hp_bar_frame'), 'default', 'lp_ehp', 'w-full h-full object-fill')}
               </div>
             </div>
           </div>
 
           {/* Top-Left Player HUD */}
-          <div className="absolute top-3 left-3 flex items-center gap-2">
-            <div className="relative w-12 h-12">
+          <div className="absolute top-3.5 left-3.5 flex items-center gap-2.5">
+            <div className="relative w-16 h-16">
               <img
                 src={RASTER_ARTWORK.heroPyromancer}
                 alt="Hero"
                 referrerPolicy="no-referrer"
-                className="w-full h-full rounded-full object-cover p-1"
+                className="w-full h-full rounded-full object-cover p-1.5"
               />
               <div className="absolute inset-0">
                 {renderAssetVisual(byId('hud_player_avatar_frame'), 'default', 'lp_hpaf')}
               </div>
-              <div className="absolute -bottom-1 -right-1 w-5 h-5 flex items-center justify-center">
+              <div className="absolute -bottom-1 -right-1 w-6 h-6 flex items-center justify-center">
                 <div className="absolute inset-0">
                   {renderAssetVisual(byId('hud_player_level_badge'), 'default', 'lp_hplb')}
                 </div>
-                <span className="relative z-10 text-[9px] font-bold font-mono text-amber-300">11</span>
+                <span className="relative z-10 text-[10px] font-bold font-mono text-amber-300">11</span>
               </div>
             </div>
-            <div className="space-y-1 w-36">
-              <div className="relative h-3.5">
+            <div className="space-y-1.5 w-44">
+              <div className="relative h-4.5">
                 <div className="absolute inset-0">
                   {renderAssetVisual(byId('hud_hp_bar_bg'), 'default', 'lp_hpbg', 'w-full h-full object-fill')}
                 </div>
-                <div className="absolute inset-y-0.5 left-1 right-1 overflow-hidden">
+                <div className="absolute top-[20%] bottom-[22%] left-[4%] right-[4%] overflow-hidden">
                   <div className="h-full w-[78%]">
                     {renderAssetVisual(byId('hud_hp_bar_fill'), 'default', 'lp_hpfl', 'w-full h-full object-cover')}
                   </div>
                 </div>
               </div>
-              <div className="relative h-2.5">
+              <div className="relative h-3.5">
                 <div className="absolute inset-0">
                   {renderAssetVisual(byId('hud_mana_bar_bg'), 'default', 'lp_mpbg', 'w-full h-full object-fill')}
                 </div>
-                <div className="absolute inset-y-0.5 left-1 right-1 overflow-hidden">
+                <div className="absolute top-[22%] bottom-[20%] left-[4%] right-[4%] overflow-hidden">
                   <div className="h-full w-[64%]">
                     {renderAssetVisual(byId('hud_mana_bar_fill'), 'default', 'lp_mpfl', 'w-full h-full object-cover')}
                   </div>
                 </div>
               </div>
-              <div className="relative h-5 w-28 flex items-center justify-around px-2">
+              <div className="relative h-6 w-32 flex items-center justify-around px-2">
                 <div className="absolute inset-0">
                   {renderAssetVisual(byId('hud_kda_bg'), 'default', 'lp_kda', 'w-full h-full object-fill')}
                 </div>
-                <span className="relative z-10 text-[9px] font-mono text-emerald-300">7</span>
-                <span className="relative z-10 text-[9px] font-mono text-rose-300">2</span>
-                <span className="relative z-10 text-[9px] font-mono text-amber-300">9</span>
+                <span className="relative z-10 text-[10px] font-bold font-mono text-emerald-300">7</span>
+                <span className="relative z-10 text-[10px] font-bold font-mono text-rose-300">2</span>
+                <span className="relative z-10 text-[10px] font-bold font-mono text-amber-300">9</span>
               </div>
             </div>
           </div>
 
           {/* Top-Right Circular Minimap */}
-          <div className="absolute top-3 right-3 w-28 h-28">
-            <div className="absolute inset-1.5">
+          <div className="absolute top-3.5 right-3.5 w-32 h-32">
+            <div className="absolute inset-2">
               {renderAssetVisual(byId('minimap_bg'), 'default', 'lp_mmbg')}
             </div>
             <div className="absolute inset-0 pointer-events-none">
               {renderAssetVisual(byId('minimap_circular_frame'), 'default', 'lp_mmfr')}
             </div>
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4">
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-5 h-5">
               {renderAssetVisual(byId('minimap_marker_player'), 'default', 'lp_mmp')}
             </div>
-            <div className="absolute top-7 right-7 w-3 h-3">
+            <div className="absolute top-8 right-8 w-3.5 h-3.5">
               {renderAssetVisual(byId('minimap_marker_enemy'), 'default', 'lp_mme')}
             </div>
-            <div className="absolute bottom-7 left-7 w-3 h-3">
+            <div className="absolute bottom-8 left-8 w-3.5 h-3.5">
               {renderAssetVisual(byId('minimap_marker_ally'), 'default', 'lp_mma')}
             </div>
-            <div className="absolute -bottom-1 -left-1 w-6 h-6">
+            <div className="absolute -bottom-1 -left-1 w-7 h-7">
               {renderAssetVisual(byId('minimap_expand_btn'), 'default', 'lp_mmex')}
             </div>
           </div>
@@ -799,22 +856,17 @@ export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ active
           {/* Bottom-Left Virtual Joystick */}
           <div className="absolute bottom-4 left-4 flex items-end gap-3">
             <div
-              className="relative w-28 h-28 cursor-pointer"
-              onMouseMove={(e) => {
-                if (e.buttons === 1) {
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  const dx = Math.max(-24, Math.min(24, e.clientX - (rect.left + rect.width / 2)));
-                  const dy = Math.max(-24, Math.min(24, e.clientY - (rect.top + rect.height / 2)));
-                  setJoyOffset({ x: dx, y: dy });
-                }
-              }}
-              onMouseLeave={() => setJoyOffset({ x: 0, y: 0 })}
+              className="relative w-32 h-32 cursor-pointer touch-none"
+              onPointerDown={handleJoystickPointer}
+              onPointerMove={handleJoystickPointer}
+              onPointerUp={() => setJoyOffset({ x: 0, y: 0 })}
+              onPointerLeave={() => setJoyOffset({ x: 0, y: 0 })}
             >
               <div className="absolute inset-0">
                 {renderAssetVisual(byId('joystick_outer_ring'), 'default', 'lp_jor')}
               </div>
               <div
-                className="absolute top-1/2 left-1/2 w-12 h-12 -translate-x-1/2 -translate-y-1/2 transition-transform duration-75"
+                className="absolute top-1/2 left-1/2 w-14 h-14 -translate-x-1/2 -translate-y-1/2 transition-transform duration-75"
                 style={{ transform: `translate(calc(-50% + ${joyOffset.x}px), calc(-50% + ${joyOffset.y}px))` }}
               >
                 {renderAssetVisual(byId('joystick_inner_handle'), 'default', 'lp_jih')}
@@ -824,35 +876,35 @@ export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ active
               <button
                 type="button"
                 onClick={() => setAutoRunOn((v) => !v)}
-                className="w-8 h-8 cursor-pointer"
+                className="w-9 h-9 cursor-pointer"
                 title="Auto-Run"
               >
                 {renderAssetVisual(byId('joystick_autorun_btn'), autoRunOn ? 'selected' : 'default', 'lp_ar')}
               </button>
-              <button type="button" className="w-8 h-8 cursor-pointer" title="Sprint">
+              <button type="button" className="w-9 h-9 cursor-pointer" title="Sprint">
                 {renderAssetVisual(byId('joystick_sprint_btn'), 'default', 'lp_sp')}
               </button>
             </div>
           </div>
 
           {/* Bottom-Center Consumables */}
-          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2">
+          <div className="absolute bottom-3.5 left-1/2 -translate-x-1/2 flex items-center gap-2.5">
             {['item_health_potion', 'item_mana_potion', 'item_recall', 'item_battle_spell'].map((it) => (
-              <div key={it} className="w-9 h-9">
+              <div key={it} className="w-11 h-11">
                 {renderAssetVisual(byId(it), 'default', `lp_${it}`)}
               </div>
             ))}
           </div>
 
           {/* Bottom-Right Skill Arc */}
-          <div className="absolute bottom-3 right-3 w-48 h-40">
+          <div className="absolute bottom-3.5 right-3.5 w-56 h-48">
             {[
-              { id: 'skill_basic_attack', cls: 'bottom-1 right-1 w-16 h-16' },
-              { id: 'skill_slot_1', cls: 'bottom-1 right-20 w-11 h-11' },
-              { id: 'skill_slot_2', cls: 'bottom-12 right-16 w-11 h-11' },
-              { id: 'skill_slot_3', cls: 'bottom-20 right-6 w-11 h-11' },
-              { id: 'skill_ultimate', cls: 'bottom-24 right-20 w-13 h-13' },
-              { id: 'skill_dash', cls: 'bottom-2 right-33 w-10 h-10' },
+              { id: 'skill_basic_attack', cls: 'bottom-1 right-1 w-20 h-20' },
+              { id: 'skill_slot_1', cls: 'bottom-2 right-24 w-13 h-13' },
+              { id: 'skill_slot_2', cls: 'bottom-16 right-20 w-13 h-13' },
+              { id: 'skill_slot_3', cls: 'bottom-24 right-7 w-13 h-13' },
+              { id: 'skill_ultimate', cls: 'bottom-30 right-24 w-15 h-15' },
+              { id: 'skill_dash', cls: 'bottom-2 right-40 w-12 h-12' },
             ].map((sk) => (
               <button
                 key={sk.id}
@@ -865,15 +917,15 @@ export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ active
               </button>
             ))}
           </div>
-        </div>
+        </ResponsiveStage>
       </div>
     );
   }
 
   if (activeBatch === 'batch5') {
     return (
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="space-y-3 w-full">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div>
             <h3 className="text-sm font-semibold text-slate-100">
               In-Game Top HUD & Match End Screen Composition
@@ -882,26 +934,25 @@ export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ active
               Toggle Victory / Defeat banner and Objective / Elimination announcements.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
             <button
               type="button"
               onClick={() => setMatchOutcome((m) => (m === 'victory' ? 'defeat' : 'victory'))}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/20 border border-amber-400/40 text-amber-200 cursor-pointer"
+              className="px-3 py-2 rounded-lg text-xs font-medium bg-amber-500/20 border border-amber-400/40 text-amber-200 cursor-pointer text-center"
             >
               Outcome: {matchOutcome === 'victory' ? 'Victory' : 'Defeat'}
             </button>
             <button
               type="button"
               onClick={() => setShowObjectiveBanner((v) => !v)}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-violet-500/20 border border-violet-400/40 text-violet-200 cursor-pointer"
+              className="px-3 py-2 rounded-lg text-xs font-medium bg-violet-500/20 border border-violet-400/40 text-violet-200 cursor-pointer text-center"
             >
               Banner: {showObjectiveBanner ? 'Objective' : 'Elimination'}
             </button>
           </div>
         </div>
 
-      <div className="w-full overflow-x-auto pb-2">
-        <div className="min-w-[600px] w-full relative aspect-video rounded-xl overflow-hidden border border-violet-500/25 bg-[#0A0914] p-4 flex flex-col justify-between select-none">
+        <ResponsiveStage className="bg-[#0A0914] p-4 flex flex-col justify-between">
           {/* Top HUD Score Strip */}
           <div className="flex flex-col items-center gap-1">
             <div className="flex items-center justify-center gap-1">
@@ -995,14 +1046,14 @@ export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ active
               </div>
             ))}
           </div>
-        </div>
+        </ResponsiveStage>
       </div>
     );
   }
 
   // Batch 6: General UI Component Kit
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 w-full">
       <div>
         <h3 className="text-sm font-semibold text-slate-100">
           Interactive General UI Component Kit Preview
@@ -1012,8 +1063,7 @@ export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ active
         </p>
       </div>
 
-      <div className="w-full overflow-x-auto pb-2">
-        <div className="min-w-[600px] w-full relative aspect-video rounded-xl overflow-hidden border border-violet-500/25 bg-[#080912] flex items-center justify-center p-4 select-none">
+      <ResponsiveStage className="bg-[#080912] flex items-center justify-center p-4">
         <div className="relative w-full max-w-lg h-72 flex flex-col justify-between p-4">
           <div className="absolute inset-0">
             {renderAssetVisual(byId('gen_modal_bg'), 'default', 'lp_gmb', 'w-full h-full object-fill')}
@@ -1122,7 +1172,7 @@ export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ active
             </div>
           </div>
         </div>
-      </div>
+      </ResponsiveStage>
     </div>
   );
 };

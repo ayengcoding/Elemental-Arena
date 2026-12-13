@@ -75,39 +75,39 @@ asset.ScaleType = Enum.ScaleType.${asset.scaleType}${
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-2.5 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-3xl rounded-2xl bg-[#101220] border border-slate-800 shadow-2xl overflow-hidden"
+        className="w-full max-w-3xl max-h-[92vh] flex flex-col rounded-2xl bg-[#101220] border border-slate-800 shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800/80">
-          <div>
-            <div className="flex items-center gap-2 text-xs text-slate-400 font-mono">
-              <span>{asset.folder}</span>
-              <span>/</span>
-              <span>{fileName}</span>
+        <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-800/80 shrink-0">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-slate-400 font-mono truncate">
+              <span className="truncate">{asset.folder}</span>
+              <span className="shrink-0">/</span>
+              <span className="truncate">{fileName}</span>
             </div>
-            <h2 className="text-lg font-bold text-white mt-0.5">{asset.name}</h2>
+            <h2 className="text-base sm:text-lg font-bold text-white mt-0.5 truncate">{asset.name}</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close inspector"
-            className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/70 cursor-pointer"
+            className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/70 cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-12">
+        <div className="grid grid-cols-1 md:grid-cols-12 overflow-y-auto flex-1">
           {/* Preview Canvas */}
-          <div className="md:col-span-7 p-6 flex flex-col gap-4 border-b md:border-b-0 md:border-r border-slate-800/80">
-            <div className="flex items-center justify-between">
+          <div className="md:col-span-7 p-4 sm:p-6 flex flex-col gap-4 border-b md:border-b-0 md:border-r border-slate-800/80">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <span className="text-xs font-medium text-slate-400">Preview Surface</span>
-              <div className="flex items-center gap-1 p-1 rounded-lg bg-slate-900 border border-slate-800">
+              <div className="grid grid-cols-3 sm:flex items-center gap-1 p-1 rounded-lg bg-slate-900 border border-slate-800 w-full sm:w-auto">
                 {(
                   [
                     { id: 'dark-alpha', label: 'Dark Grid' },
@@ -119,7 +119,7 @@ asset.ScaleType = Enum.ScaleType.${asset.scaleType}${
                     key={bg.id}
                     type="button"
                     onClick={() => setBackdrop(bg.id)}
-                    className={`px-2.5 py-1 rounded text-[11px] font-medium cursor-pointer transition-colors ${
+                    className={`px-2 py-1.5 sm:py-1 rounded text-[11px] font-medium text-center cursor-pointer transition-colors ${
                       backdrop === bg.id
                         ? 'bg-violet-600 text-white'
                         : 'text-slate-400 hover:text-slate-200'
@@ -133,7 +133,7 @@ asset.ScaleType = Enum.ScaleType.${asset.scaleType}${
 
             <div
               ref={svgContainerRef}
-              className={`w-full h-64 rounded-xl border border-slate-800 flex items-center justify-center p-6 ${
+              className={`w-full h-48 sm:h-64 rounded-xl border border-slate-800 flex items-center justify-center p-4 sm:p-6 ${
                 backdrop === 'dark-alpha'
                   ? 'alpha-checkerboard'
                   : backdrop === 'light-alpha'
@@ -169,7 +169,7 @@ asset.ScaleType = Enum.ScaleType.${asset.scaleType}${
           </div>
 
           {/* Specs & Roblox Export */}
-          <div className="md:col-span-5 p-6 flex flex-col justify-between gap-5">
+          <div className="md:col-span-5 p-4 sm:p-6 flex flex-col justify-between gap-5">
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-y-2.5 text-xs">
                 <span className="text-slate-400">Dimensions</span>

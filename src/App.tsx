@@ -423,8 +423,8 @@ export default function App() {
         </aside>
 
         {/* Main Viewport */}
-        <main className="flex-1 min-w-0 p-6 lg:p-8 overflow-y-auto">
-          <div className="max-w-6xl mx-auto space-y-6">
+        <main className="flex-1 min-w-0 p-3 sm:p-6 lg:p-8 overflow-y-auto">
+          <div className="w-full max-w-full lg:max-w-7xl mx-auto space-y-6">
             {activeTab === 'design-system' ? (
               <DesignSystemView />
             ) : activeTab === 'preview' ? (

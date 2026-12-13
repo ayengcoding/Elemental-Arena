@@ -98,7 +98,8 @@ export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ active
           </div>
         </div>
 
-        <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-violet-500/25 bg-[#0A0817] select-none">
+      <div className="w-full overflow-x-auto pb-2">
+        <div className="min-w-[600px] w-full relative aspect-video rounded-xl overflow-hidden border border-violet-500/25 bg-[#0A0817] select-none">
           {/* Subtle atmospheric backdrop */}
           <img
             src={RASTER_ARTWORK.loadingBackdrop}
@@ -383,7 +384,8 @@ export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ active
           </div>
         </div>
 
-        <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-violet-500/25 bg-[#090B15] p-3 flex flex-col justify-between select-none">
+      <div className="w-full overflow-x-auto pb-2">
+        <div className="min-w-[600px] w-full relative aspect-video rounded-xl overflow-hidden border border-violet-500/25 bg-[#090B15] p-3 flex flex-col justify-between select-none">
           {/* Top Status Banner */}
           <div className="flex justify-center">
             <div className="relative w-80 h-11 flex items-center justify-center">
@@ -589,7 +591,8 @@ export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ active
           </div>
         </div>
 
-        <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-violet-500/25 bg-[#090B15] flex flex-col justify-between p-5 select-none">
+      <div className="w-full overflow-x-auto pb-2">
+        <div className="min-w-[600px] w-full relative aspect-video rounded-xl overflow-hidden border border-violet-500/25 bg-[#090B15] flex flex-col justify-between p-5 select-none">
           <img
             src={RASTER_ARTWORK.loadingBackdrop}
             alt="Loading backdrop"
@@ -697,7 +700,8 @@ export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ active
           <span className="text-xs font-mono text-violet-300">Mobile First · 16:9 Safe Area</span>
         </div>
 
-        <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-violet-500/25 bg-[#080912] select-none">
+      <div className="w-full overflow-x-auto pb-2">
+        <div className="min-w-[600px] w-full relative aspect-video rounded-xl overflow-hidden border border-violet-500/25 bg-[#080912] select-none">
           {/* Battlefield floor preview */}
           <img
             src={RASTER_ARTWORK.lobbyArenaPreview}
@@ -896,7 +900,8 @@ export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ active
           </div>
         </div>
 
-        <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-violet-500/25 bg-[#0A0914] p-4 flex flex-col justify-between select-none">
+      <div className="w-full overflow-x-auto pb-2">
+        <div className="min-w-[600px] w-full relative aspect-video rounded-xl overflow-hidden border border-violet-500/25 bg-[#0A0914] p-4 flex flex-col justify-between select-none">
           {/* Top HUD Score Strip */}
           <div className="flex flex-col items-center gap-1">
             <div className="flex items-center justify-center gap-1">
@@ -1007,7 +1012,8 @@ export const LivePreviewComposer: React.FC<LivePreviewComposerProps> = ({ active
         </p>
       </div>
 
-      <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-violet-500/25 bg-[#080912] flex items-center justify-center p-4 select-none">
+      <div className="w-full overflow-x-auto pb-2">
+        <div className="min-w-[600px] w-full relative aspect-video rounded-xl overflow-hidden border border-violet-500/25 bg-[#080912] flex items-center justify-center p-4 select-none">
         <div className="relative w-full max-w-lg h-72 flex flex-col justify-between p-4">
           <div className="absolute inset-0">
             {renderAssetVisual(byId('gen_modal_bg'), 'default', 'lp_gmb', 'w-full h-full object-fill')}

@@ -185,8 +185,8 @@ export const LobbyKitView: React.FC<LobbyKitViewProps> = ({
             className="absolute inset-0 object-cover"
           />
           <img
-            src={`${import.meta.env.BASE_URL}assets/aistudio/image_746405ff.png`}
-            alt="Rime character artwork"
+            src={`${import.meta.env.BASE_URL}assets/rime_lobby_transparent.gif`}
+            alt="Rime animated character artwork"
             className="pointer-events-none absolute left-[6%] bottom-0 h-[96%] w-auto max-w-[68%] object-contain object-bottom drop-shadow-[0_0_28px_rgba(56,189,248,0.35)]"
             draggable={false}
           />
@@ -297,7 +297,7 @@ export const LobbyKitView: React.FC<LobbyKitViewProps> = ({
                 </div>
                 <div className="col-span-7 relative rounded-2xl border border-sky-300/45 bg-gradient-to-br from-indigo-900/90 via-violet-900/80 to-sky-700/65 p-3 overflow-hidden">
                   <img
-                    src={`${import.meta.env.BASE_URL}assets/aistudio/image_746405ff.png`}
+                    src={`${import.meta.env.BASE_URL}assets/rime_lobby_transparent.gif`}
                     alt=""
                     aria-hidden="true"
                     className="pointer-events-none absolute -right-5 -bottom-6 h-[155%] w-auto object-contain opacity-95"

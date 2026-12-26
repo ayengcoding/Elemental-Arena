@@ -25,7 +25,7 @@ export type SkillStateId =
 
 export type BackdropId = 'checker-dark' | 'arena-violet' | 'solid-dark' | 'solid-light' | 'checker-light' | 'alpha-mask';
 
-export type NavTab = 'matrix' | 'studio' | 'states' | 'gear' | 'lobby' | 'roblox';
+export type NavTab = 'matrix' | 'studio' | 'states' | 'gear' | 'lobby' | 'glide' | 'monsters' | 'roblox';
 
 export interface RarityPalette {
   id: RarityId;

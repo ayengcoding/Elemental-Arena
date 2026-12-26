@@ -304,7 +304,29 @@ export async function exportLobbyKitZip(
     const svg = asset.render(`lby-zip-${asset.id}`);
     const blob = await svgToTransparentPngBlob(svg, asset.width, asset.height);
     folder?.file(asset.filename, blob);
-    onProgress?.(`Rendering ${asset.filename} (${i + 1}/${total})`, Math.round(((i + 1) / total) * 90));
+    onProgress?.(`Rendering ${asset.filename} (${i + 1}/${total})`, Math.round(((i + 1) / total) * 86));
+  }
+
+  // Also bundle the HD mobile-clarity generated gem & coin PNGs + HD Start Battle button
+  const topFolder = zip.folder('05_Top_Bar_Icons');
+  for (const fname of ['icon_gem_hd.png', 'icon_coin_hd.png']) {
+    try {
+      const resp = await fetch(`${import.meta.env.BASE_URL}assets/lobby/${fname}`);
+      if (resp.ok) {
+        topFolder?.file(fname, await resp.blob());
+      }
+    } catch {
+      // Skip silently if unavailable
+    }
+  }
+  const mainBtnFolder = zip.folder('02_Main_Buttons');
+  try {
+    const resp = await fetch(`${import.meta.env.BASE_URL}assets/lobby/btn_start_battle_hd.png`);
+    if (resp.ok) {
+      mainBtnFolder?.file('btn_start_battle_hd.png', await resp.blob());
+    }
+  } catch {
+    // Skip silently if unavailable
   }
 
   const luaFolder = zip.folder('08_Roblox_Luau');

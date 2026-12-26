@@ -20,29 +20,116 @@ const ALL_LAYERS: Record<LayerId, boolean> = {
   hover: false,
 };
 
-/** 4-point concave diamond star helper centered at (cx, cy) */
-function fourPointStar(cx: number, cy: number, outerR: number, innerR = outerR * 0.28): string {
-  const pts: Array<[number, number]> = [];
-  for (let i = 0; i < 8; i++) {
-    const angle = (i * Math.PI) / 4 - Math.PI / 2;
-    const r = i % 2 === 0 ? outerR : innerR;
-    pts.push([cx + Math.cos(angle) * r, cy + Math.sin(angle) * r]);
+/** Tapered straight-edged blade/ray polygon from (x1,y1) tail tip to (x2,y2) head tip */
+function taperedShard(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  tailW: number,
+  headW: number
+): string {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+  const p1 = `${(x1 + nx * tailW).toFixed(2)} ${(y1 + ny * tailW).toFixed(2)}`;
+  const p2 = `${(x2 + nx * headW).toFixed(2)} ${(y2 + ny * headW).toFixed(2)}`;
+  const p3 = `${(x2 - nx * headW).toFixed(2)} ${(y2 - ny * headW).toFixed(2)}`;
+  const p4 = `${(x1 - nx * tailW).toFixed(2)} ${(y1 - ny * tailW).toFixed(2)}`;
+  return `M ${p1} L ${p2} L ${p3} L ${p4} Z`;
+}
+
+/** Multi-point sharp starburst polygon with alternating primary & secondary needle rays */
+function sharpStarburst(
+  cx: number,
+  cy: number,
+  points: number,
+  outerR: number,
+  midR: number,
+  innerR: number,
+  startDeg = -90
+): string {
+  const coords: string[] = [];
+  const total = points * 2;
+  for (let i = 0; i < total; i++) {
+    const deg = startDeg + (i * 360) / total;
+    const rad = (deg * Math.PI) / 180;
+    const isOuter = i % 2 === 0;
+    const r = isOuter ? ((i / 2) % 2 === 0 ? outerR : midR) : innerR;
+    coords.push(`${(cx + Math.cos(rad) * r).toFixed(2)} ${(cy + Math.sin(rad) * r).toFixed(2)}`);
   }
-  return `M ${pts[0][0].toFixed(2)} ${pts[0][1].toFixed(2)} ` +
-    pts.slice(1).map(([x, y]) => `L ${x.toFixed(2)} ${y.toFixed(2)}`).join(' ') + ' Z';
+  return `M ${coords[0]} ` + coords.slice(1).map((c) => `L ${c}`).join(' ') + ' Z';
 }
 
 /** Concave curved 4-point celestial star */
-function curvedStar(cx: number, cy: number, r: number, pinch = 0.24): string {
+function curvedStar(cx: number, cy: number, r: number, pinch = 0.22): string {
   const p = r * pinch;
   return [
-    `M ${cx} ${(cy - r).toFixed(2)}`,
-    `Q ${(cx + p).toFixed(2)} ${(cy - p).toFixed(2)} ${(cx + r).toFixed(2)} ${cy}`,
-    `Q ${(cx + p).toFixed(2)} ${(cy + p).toFixed(2)} ${cx} ${(cy + r).toFixed(2)}`,
-    `Q ${(cx - p).toFixed(2)} ${(cy + p).toFixed(2)} ${(cx - r).toFixed(2)} ${cy}`,
-    `Q ${(cx - p).toFixed(2)} ${(cy - p).toFixed(2)} ${cx} ${(cy - r).toFixed(2)}`,
+    `M ${cx.toFixed(2)} ${(cy - r).toFixed(2)}`,
+    `Q ${(cx + p).toFixed(2)} ${(cy - p).toFixed(2)} ${(cx + r).toFixed(2)} ${cy.toFixed(2)}`,
+    `Q ${(cx + p).toFixed(2)} ${(cy + p).toFixed(2)} ${cx.toFixed(2)} ${(cy + r).toFixed(2)}`,
+    `Q ${(cx - p).toFixed(2)} ${(cy + p).toFixed(2)} ${(cx - r).toFixed(2)} ${cy.toFixed(2)}`,
+    `Q ${(cx - p).toFixed(2)} ${(cy - p).toFixed(2)} ${cx.toFixed(2)} ${(cy - r).toFixed(2)}`,
     'Z',
   ].join(' ');
+}
+
+/** Sculpted kite diamond crystal centered at (cx, cy), rotated by deg */
+function facetedCrystal(
+  cx: number,
+  cy: number,
+  topH: number,
+  botH: number,
+  halfW: number,
+  fill: string,
+  facetDark: string,
+  deg = 0
+): string {
+  const inner = `
+    <path d="M ${cx} ${cy - topH} L ${cx + halfW} ${cy} L ${cx} ${cy + botH} L ${cx - halfW} ${cy} Z" fill="${fill}" />
+    <path d="M ${cx} ${cy - topH} L ${cx + halfW} ${cy} L ${cx} ${cy + botH * 0.14} Z" fill="#FFFFFF" opacity="0.24" />
+    <path d="M ${cx - halfW} ${cy} L ${cx} ${cy + botH * 0.14} L ${cx} ${cy + botH} Z" fill="${facetDark}" opacity="0.34" />
+    <path d="M ${cx} ${cy - topH} L ${cx} ${cy + botH}" stroke="${facetDark}" stroke-width="1.35" opacity="0.45" />
+    <path d="M ${cx - halfW} ${cy} L ${cx} ${cy + botH * 0.14} L ${cx + halfW} ${cy}" fill="none" stroke="${facetDark}" stroke-width="1.2" opacity="0.38" />`;
+  return deg ? `<g transform="rotate(${deg} ${cx} ${cy})">${inner}</g>` : `<g>${inner}</g>`;
+}
+
+/** Tapered crescent swoosh ribbon along an elliptical arc (thick belly, razor-sharp ends) */
+function taperedArcRibbon(
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  startDeg: number,
+  endDeg: number,
+  maxThickness: number,
+  rotDeg = 0,
+  steps = 28
+): string {
+  const outerPts: string[] = [];
+  const innerPts: string[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const deg = startDeg + (endDeg - startDeg) * t;
+    const rad = (deg * Math.PI) / 180;
+    const bulge = Math.sin(Math.PI * t);
+    const half = (maxThickness * 0.5) * Math.pow(bulge, 0.85);
+    const ox = cx + (rx + half) * Math.cos(rad);
+    const oy = cy + (ry + half) * Math.sin(rad);
+    const ix = cx + (rx - half) * Math.cos(rad);
+    const iy = cy + (ry - half) * Math.sin(rad);
+    outerPts.push(`${ox.toFixed(2)} ${oy.toFixed(2)}`);
+    innerPts.push(`${ix.toFixed(2)} ${iy.toFixed(2)}`);
+  }
+  const d =
+    `M ${outerPts[0]} ` +
+    outerPts.slice(1).map((p) => `L ${p}`).join(' ') +
+    ' ' +
+    innerPts.reverse().map((p) => `L ${p}`).join(' ') +
+    ' Z';
+  return rotDeg ? `transform="rotate(${rotDeg} ${cx} ${cy})" d="${d}"` : `d="${d}"`;
 }
 
 /** Build shared SVG defs scoped with uid so multiple inline SVGs never collide */
@@ -51,90 +138,90 @@ function buildDefs(rarity: RarityId, uid: string): string {
   return `
   <defs>
     <!-- Soft outer radial glow that reaches EXACT 0 alpha well before viewBox edge -->
-    <radialGradient id="${uid}-og" cx="50%" cy="50%" r="48%">
-      <stop offset="0%" stop-color="${p.glowHex}" stop-opacity="${rarity === 'default' ? '0.42' : rarity === 'elite' ? '0.62' : rarity === 'epic' ? '0.78' : rarity === 'legendary' ? '0.88' : '0.94'}" />
-      <stop offset="56%" stop-color="${p.secondaryHex}" stop-opacity="${rarity === 'default' ? '0.22' : rarity === 'elite' ? '0.42' : '0.56'}" />
-      <stop offset="79%" stop-color="${p.glowHex}" stop-opacity="${rarity === 'default' ? '0.06' : '0.18'}" />
-      <stop offset="94%" stop-color="${p.secondaryHex}" stop-opacity="0.03" />
+    <radialGradient id="${uid}-og" cx="50%" cy="50%" r="49%">
+      <stop offset="0%" stop-color="${p.glowHex}" stop-opacity="${rarity === 'default' ? '0.44' : rarity === 'elite' ? '0.68' : rarity === 'epic' ? '0.82' : rarity === 'legendary' ? '0.90' : '0.96'}" />
+      <stop offset="52%" stop-color="${p.secondaryHex}" stop-opacity="${rarity === 'default' ? '0.24' : rarity === 'elite' ? '0.46' : '0.58'}" />
+      <stop offset="76%" stop-color="${p.glowHex}" stop-opacity="${rarity === 'default' ? '0.07' : '0.20'}" />
+      <stop offset="93%" stop-color="${p.secondaryHex}" stop-opacity="0.03" />
       <stop offset="100%" stop-color="${p.secondaryHex}" stop-opacity="0" />
     </radialGradient>
 
     <!-- Core orb gradient matching Elemental Arena glass sphere style -->
-    <radialGradient id="${uid}-orb" cx="38%" cy="32%" r="72%">
+    <radialGradient id="${uid}-orb" cx="38%" cy="30%" r="74%">
       ${
         rarity === 'default'
           ? `
-        <stop offset="0%" stop-color="#C9B6FA" stop-opacity="0.92" />
-        <stop offset="38%" stop-color="#8A63D9" stop-opacity="0.95" />
-        <stop offset="78%" stop-color="#6A3FB8" stop-opacity="0.97" />
-        <stop offset="100%" stop-color="#A685F7" stop-opacity="0.98" />`
+        <stop offset="0%" stop-color="#D3C2FC" stop-opacity="0.94" />
+        <stop offset="38%" stop-color="#8B63DC" stop-opacity="0.96" />
+        <stop offset="78%" stop-color="#5D35AE" stop-opacity="0.98" />
+        <stop offset="100%" stop-color="#B192FA" stop-opacity="0.99" />`
           : rarity === 'elite'
           ? `
-        <stop offset="0%" stop-color="#4A85F6" stop-opacity="0.94" />
-        <stop offset="44%" stop-color="#2249B8" stop-opacity="0.96" />
-        <stop offset="78%" stop-color="#1E369E" stop-opacity="0.98" />
-        <stop offset="100%" stop-color="#3FC7FF" stop-opacity="0.98" />`
+        <stop offset="0%" stop-color="#5595FF" stop-opacity="0.95" />
+        <stop offset="42%" stop-color="#224FC2" stop-opacity="0.97" />
+        <stop offset="78%" stop-color="#172D88" stop-opacity="0.99" />
+        <stop offset="100%" stop-color="#48D1FF" stop-opacity="0.99" />`
           : rarity === 'epic'
           ? `
-        <stop offset="0%" stop-color="#8C2BE2" stop-opacity="0.92" />
-        <stop offset="45%" stop-color="#4D118E" stop-opacity="0.96" />
-        <stop offset="80%" stop-color="#330A68" stop-opacity="0.98" />
-        <stop offset="100%" stop-color="#DA5CFF" stop-opacity="0.98" />`
+        <stop offset="0%" stop-color="#9A34EE" stop-opacity="0.93" />
+        <stop offset="44%" stop-color="#4E1292" stop-opacity="0.97" />
+        <stop offset="80%" stop-color="#2A0758" stop-opacity="0.99" />
+        <stop offset="100%" stop-color="#E866FF" stop-opacity="0.99" />`
           : rarity === 'legendary'
           ? `
-        <stop offset="0%" stop-color="#F7BA2C" stop-opacity="0.92" />
-        <stop offset="42%" stop-color="#BC680C" stop-opacity="0.95" />
-        <stop offset="78%" stop-color="#7D3B05" stop-opacity="0.98" />
-        <stop offset="100%" stop-color="#FFE46B" stop-opacity="0.98" />`
+        <stop offset="0%" stop-color="#FFCA38" stop-opacity="0.94" />
+        <stop offset="40%" stop-color="#C46C0A" stop-opacity="0.96" />
+        <stop offset="78%" stop-color="#703104" stop-opacity="0.99" />
+        <stop offset="100%" stop-color="#FFE97A" stop-opacity="0.99" />`
           : `
-        <stop offset="0%" stop-color="#A63AE8" stop-opacity="0.90" />
-        <stop offset="40%" stop-color="#4B127E" stop-opacity="0.96" />
-        <stop offset="74%" stop-color="#2A0950" stop-opacity="0.98" />
-        <stop offset="93%" stop-color="#E855C8" stop-opacity="0.98" />
-        <stop offset="100%" stop-color="#FF9EE0" stop-opacity="0.98" />`
+        <stop offset="0%" stop-color="#B442F2" stop-opacity="0.92" />
+        <stop offset="38%" stop-color="#4E1286" stop-opacity="0.97" />
+        <stop offset="74%" stop-color="#220646" stop-opacity="0.99" />
+        <stop offset="93%" stop-color="#EF5BD0" stop-opacity="0.99" />
+        <stop offset="100%" stop-color="#FFA8E6" stop-opacity="0.99" />`
       }
     </radialGradient>
 
     <!-- Bounce rim inner glow -->
-    <radialGradient id="${uid}-bounce" cx="72%" cy="80%" r="58%">
-      <stop offset="0%" stop-color="${rarity === 'legendary' ? '#FFF2A6' : rarity === 'mythic' ? '#FF9CE3' : rarity === 'epic' ? '#F0ABFC' : rarity === 'elite' ? '#7DD3FC' : '#EDE9FE'}" stop-opacity="${rarity === 'default' ? '0.32' : '0.52'}" />
-      <stop offset="55%" stop-color="${p.primaryHex}" stop-opacity="0.14" />
+    <radialGradient id="${uid}-bounce" cx="72%" cy="82%" r="58%">
+      <stop offset="0%" stop-color="${rarity === 'legendary' ? '#FFF4B8' : rarity === 'mythic' ? '#FFA8E8' : rarity === 'epic' ? '#F5B8FF' : rarity === 'elite' ? '#8CE0FF' : '#EFEAFF'}" stop-opacity="${rarity === 'default' ? '0.36' : '0.56'}" />
+      <stop offset="52%" stop-color="${p.primaryHex}" stop-opacity="0.16" />
       <stop offset="100%" stop-color="${p.primaryHex}" stop-opacity="0" />
     </radialGradient>
 
     <!-- Metallic / luminous rim stroke gradient -->
-    <linearGradient id="${uid}-rim" x1="15%" y1="10%" x2="85%" y2="90%">
+    <linearGradient id="${uid}-rim" x1="12%" y1="8%" x2="88%" y2="92%">
       ${
         rarity === 'default'
           ? `
         <stop offset="0%" stop-color="#FFFFFF" />
-        <stop offset="48%" stop-color="#D8C8FF" />
-        <stop offset="100%" stop-color="#9A76E8" />`
+        <stop offset="46%" stop-color="#DDD0FF" />
+        <stop offset="100%" stop-color="#9670E8" />`
           : rarity === 'elite'
           ? `
-        <stop offset="0%" stop-color="#E0F7FF" />
-        <stop offset="35%" stop-color="#38BDF8" />
-        <stop offset="70%" stop-color="#2563EB" />
-        <stop offset="100%" stop-color="#7DD3FC" />`
+        <stop offset="0%" stop-color="#ECFBFF" />
+        <stop offset="34%" stop-color="#45C8FF" />
+        <stop offset="68%" stop-color="#2563EB" />
+        <stop offset="100%" stop-color="#8CE0FF" />`
           : rarity === 'epic'
           ? `
-        <stop offset="0%" stop-color="#FDE8FF" />
-        <stop offset="36%" stop-color="#D946EF" />
+        <stop offset="0%" stop-color="#FFF0FF" />
+        <stop offset="34%" stop-color="#E252FF" />
         <stop offset="68%" stop-color="#9333EA" />
-        <stop offset="100%" stop-color="#F5D0FE" />`
+        <stop offset="100%" stop-color="#F7D6FF" />`
           : rarity === 'legendary'
           ? `
-        <stop offset="0%" stop-color="#FFFDE0" />
-        <stop offset="28%" stop-color="#FACC15" />
+        <stop offset="0%" stop-color="#FFFDE4" />
+        <stop offset="28%" stop-color="#FFD43B" />
         <stop offset="56%" stop-color="#D97706" />
-        <stop offset="82%" stop-color="#FDE047" />
-        <stop offset="100%" stop-color="#FEF9C3" />`
+        <stop offset="82%" stop-color="#FFE052" />
+        <stop offset="100%" stop-color="#FFF9CC" />`
           : `
-        <stop offset="0%" stop-color="#FFF5D6" />
-        <stop offset="24%" stop-color="#FF9EE0" />
-        <stop offset="52%" stop-color="#C026D3" />
+        <stop offset="0%" stop-color="#FFF6DC" />
+        <stop offset="24%" stop-color="#FFA6E4" />
+        <stop offset="52%" stop-color="#C828DC" />
         <stop offset="76%" stop-color="#8B5CF6" />
-        <stop offset="100%" stop-color="#FDE68A" />`
+        <stop offset="100%" stop-color="#FFE899" />`
       }
     </linearGradient>
 
@@ -143,49 +230,55 @@ function buildDefs(rarity: RarityId, uid: string): string {
       ${
         rarity === 'legendary'
           ? `
-        <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95" />
-        <stop offset="35%" stop-color="#FDE047" stop-opacity="0.92" />
-        <stop offset="75%" stop-color="#F59E0B" stop-opacity="0.55" />
+        <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98" />
+        <stop offset="34%" stop-color="#FFE468" stop-opacity="0.94" />
+        <stop offset="74%" stop-color="#F59E0B" stop-opacity="0.62" />
         <stop offset="100%" stop-color="#F59E0B" stop-opacity="0" />`
           : `
-        <stop offset="0%" stop-color="#FFF5D6" stop-opacity="0.95" />
-        <stop offset="32%" stop-color="#F9A8D4" stop-opacity="0.95" />
-        <stop offset="66%" stop-color="#A855F7" stop-opacity="0.82" />
+        <stop offset="0%" stop-color="#FFF7DE" stop-opacity="0.98" />
+        <stop offset="32%" stop-color="#FFAEDB" stop-opacity="0.96" />
+        <stop offset="66%" stop-color="#B15CFF" stop-opacity="0.86" />
         <stop offset="100%" stop-color="#6366F1" stop-opacity="0" />`
       }
     </linearGradient>
 
     <!-- Glyph gradient -->
-    <linearGradient id="${uid}-glyph" x1="25%" y1="15%" x2="75%" y2="85%">
+    <linearGradient id="${uid}-glyph" x1="20%" y1="10%" x2="80%" y2="90%">
       ${
         rarity === 'legendary'
           ? `
         <stop offset="0%" stop-color="#FFFFFF" />
-        <stop offset="55%" stop-color="#FFF6C9" />
-        <stop offset="100%" stop-color="#FDE047" />`
+        <stop offset="52%" stop-color="#FFF7CC" />
+        <stop offset="100%" stop-color="#FFE052" />`
           : rarity === 'mythic'
           ? `
         <stop offset="0%" stop-color="#FFFFFF" />
-        <stop offset="60%" stop-color="#FCE7F3" />
-        <stop offset="100%" stop-color="#F5D0FE" />`
+        <stop offset="56%" stop-color="#FFEAF6" />
+        <stop offset="100%" stop-color="#F7CCFF" />`
           : `
         <stop offset="0%" stop-color="#FFFFFF" />
         <stop offset="100%" stop-color="${p.accentHex}" />`
       }
     </linearGradient>
 
+    <!-- Secondary glyph facet shade for 3D sculpted depth -->
+    <linearGradient id="${uid}-glyph-shade" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="${p.accentHex}" stop-opacity="0.92" />
+      <stop offset="100%" stop-color="${p.primaryHex}" stop-opacity="0.82" />
+    </linearGradient>
+
     <!-- Diagonal hover sheen -->
     <linearGradient id="${uid}-sheen" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0" />
       <stop offset="44%" stop-color="#FFFFFF" stop-opacity="0" />
-      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.48" />
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.52" />
       <stop offset="56%" stop-color="#FFFFFF" stop-opacity="0" />
       <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
     </linearGradient>
 
     <!-- Subtle bloom filters -->
     <filter id="${uid}-bloom-sm" x="-35%" y="-35%" width="170%" height="170%">
-      <feGaussianBlur stdDeviation="2.6" result="b" />
+      <feGaussianBlur stdDeviation="2.4" result="b" />
       <feMerge>
         <feMergeNode in="b" />
         <feMergeNode in="SourceGraphic" />
@@ -209,80 +302,112 @@ function buildDefs(rarity: RarityId, uid: string): string {
 function renderOuterGlow(rarity: RarityId, uid: string, animated: boolean): string {
   const cls = animated && rarity !== 'default' ? ' class="ea-anim-glow"' : '';
   const radius =
-    rarity === 'default' ? 96 :
-    rarity === 'elite' ? 106 :
-    rarity === 'epic' ? 114 :
-    rarity === 'legendary' ? 118 : 122;
+    rarity === 'default' ? 98 :
+    rarity === 'elite' ? 108 :
+    rarity === 'epic' ? 115 :
+    rarity === 'legendary' ? 119 : 123;
 
   let extra = '';
   if (rarity === 'mythic') {
     extra = `
-      <ellipse cx="128" cy="128" rx="112" ry="96" transform="rotate(-18 128 128)" fill="${RARITIES.mythic.primaryHex}" opacity="0.14" />
-      <ellipse cx="128" cy="128" rx="108" ry="88" transform="rotate(22 128 128)" fill="${RARITIES.mythic.secondaryHex}" opacity="0.14" />`;
+      <ellipse cx="128" cy="128" rx="112" ry="96" transform="rotate(-18 128 128)" fill="${RARITIES.mythic.primaryHex}" opacity="0.16" />
+      <ellipse cx="128" cy="128" rx="108" ry="88" transform="rotate(22 128 128)" fill="${RARITIES.mythic.secondaryHex}" opacity="0.16" />`;
   }
   return `<g data-layer="outerGlow"${cls}>
     <circle cx="128" cy="128" r="${radius}" fill="url(#${uid}-og)" />${extra}
   </g>`;
 }
 
-/** Layer 2: Base reusable rarity frame (orb + inner gloss + rim rings) */
+/** Layer 2: Sculpted layered medallion frame (glass orb + beveled inner groove + stepped rim) */
 function renderFrame(rarity: RarityId, uid: string): string {
   const p = RARITIES[rarity];
   const baseOrb = `
     <circle cx="128" cy="128" r="76" fill="url(#${uid}-orb)" />
     <circle cx="128" cy="128" r="76" fill="url(#${uid}-bounce)" />
+    <!-- Recessed glass rim shadow -->
+    <circle cx="128" cy="128" r="71.5" fill="none" stroke="#0C0422" stroke-opacity="0.28" stroke-width="5" />
     <!-- Top-left glossy crescent reflection -->
-    <path d="M 74 114 A 62 62 0 0 1 132 58 A 66 66 0 0 0 80 120 Z" fill="#FFFFFF" opacity="${rarity === 'default' ? '0.46' : rarity === 'elite' ? '0.38' : '0.28'}" />
-    <ellipse cx="86" cy="86" rx="11" ry="5.5" transform="rotate(-42 86 86)" fill="#FFFFFF" opacity="0.52" />
-    <!-- Inner subtle ring shadow / depth -->
-    <circle cx="128" cy="128" r="74.5" fill="none" stroke="${p.rimLightHex}" stroke-opacity="0.34" stroke-width="1.2" />
-    <!-- Main crisp rim border -->
-    <circle cx="128" cy="128" r="77" fill="none" stroke="url(#${uid}-rim)" stroke-width="${rarity === 'default' ? '3.2' : rarity === 'elite' ? '3.4' : '3.8'}" />
+    <path d="M 66 118 A 66 66 0 0 1 138 56 A 70 70 0 0 0 74 126 Z" fill="#FFFFFF" opacity="${rarity === 'default' ? '0.48' : rarity === 'elite' ? '0.40' : '0.30'}" />
+    <ellipse cx="83" cy="83" rx="12" ry="5.2" transform="rotate(-44 83 83)" fill="#FFFFFF" opacity="0.58" />
+    <circle cx="72" cy="98" r="3" fill="#FFFFFF" opacity="0.45" />
+    <!-- Lower-right crisp glass bounce highlight -->
+    <path d="M 184 148 A 64 64 0 0 1 134 192 A 66 66 0 0 0 179 144 Z" fill="#FFFFFF" opacity="0.26" />
+    <!-- Crisp inner highlight groove -->
+    <circle cx="128" cy="128" r="74.5" fill="none" stroke="${p.rimLightHex}" stroke-opacity="0.42" stroke-width="1.2" />
+    <!-- Main beveled metallic/luminous border -->
+    <circle cx="128" cy="128" r="77.2" fill="none" stroke="url(#${uid}-rim)" stroke-width="${rarity === 'default' ? '3.4' : rarity === 'elite' ? '3.8' : '4.2'}" />
   `;
 
   if (rarity === 'default') {
-    return `<g data-layer="frame">${baseOrb}</g>`;
+    return `<g data-layer="frame">
+      ${baseOrb}
+      <circle cx="128" cy="128" r="79.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="0.9" />
+    </g>`;
   }
 
   if (rarity === 'elite') {
     return `<g data-layer="frame">
       ${baseOrb}
-      <circle cx="128" cy="128" r="82" fill="none" stroke="#38BDF8" stroke-opacity="0.32" stroke-width="1" />
+      <circle cx="128" cy="128" r="82.5" fill="none" stroke="#38BDF8" stroke-opacity="0.42" stroke-width="1.2" />
+      <circle cx="128" cy="128" r="85.5" fill="none" stroke="#1D4ED8" stroke-opacity="0.34" stroke-width="1" />
     </g>`;
   }
 
   if (rarity === 'epic') {
     return `<g data-layer="frame">
       ${baseOrb}
-      <circle cx="128" cy="128" r="85" fill="none" stroke="url(#${uid}-rim)" stroke-opacity="0.88" stroke-width="2.2" />
-      <circle cx="128" cy="128" r="89" fill="none" stroke="#E879F9" stroke-opacity="0.35" stroke-width="1" />
+      <circle cx="128" cy="128" r="84" fill="none" stroke="#3B0764" stroke-opacity="0.58" stroke-width="2.2" />
+      <circle cx="128" cy="128" r="86.5" fill="none" stroke="url(#${uid}-rim)" stroke-opacity="0.92" stroke-width="2.6" />
+      <circle cx="128" cy="128" r="90.5" fill="none" stroke="#E879F9" stroke-opacity="0.4" stroke-width="1.1" />
     </g>`;
   }
 
   if (rarity === 'legendary') {
     return `<g data-layer="frame">
       ${baseOrb}
-      <!-- Multi-layered metallic gold frame -->
-      <circle cx="128" cy="128" r="82" fill="none" stroke="#92400E" stroke-opacity="0.55" stroke-width="2" />
-      <circle cx="128" cy="128" r="86" fill="none" stroke="url(#${uid}-rim)" stroke-width="3" />
-      <circle cx="128" cy="128" r="90.5" fill="none" stroke="#FEF08A" stroke-opacity="0.48" stroke-width="1" />
+      <!-- Multi-stepped royal metallic gold bezel -->
+      <circle cx="128" cy="128" r="81.5" fill="none" stroke="#78350F" stroke-opacity="0.65" stroke-width="2.6" />
+      <circle cx="128" cy="128" r="86" fill="none" stroke="url(#${uid}-rim)" stroke-width="3.6" />
+      <circle cx="128" cy="128" r="90.5" fill="none" stroke="#FFFCE0" stroke-opacity="0.55" stroke-width="1.1" />
     </g>`;
   }
 
-  // Mythic cosmic nebula core accents + double rose-violet frame
+  // Mythic cosmic nebula core accents + beveled rose-violet astral frame
   return `<g data-layer="frame">
     ${baseOrb}
-    <g clip-path="url(#${uid}-orb-clip)" opacity="0.55">
-      <path d="M 55 150 Q 112 108 188 128 Q 160 185 88 192 Z" fill="#E879F9" opacity="0.32" />
-      <path d="M 60 88 Q 130 58 202 105 Q 152 135 80 124 Z" fill="#38BDF8" opacity="0.16" />
-      <path d="M 92 178 Q 145 142 192 168" fill="none" stroke="#F9A8D4" stroke-width="8" stroke-linecap="round" opacity="0.22" />
+    <g clip-path="url(#${uid}-orb-clip)" opacity="0.62">
+      <path d="M 48 154 Q 112 104 198 124 Q 162 192 84 198 Z" fill="#E879F9" opacity="0.34" />
+      <path d="M 56 86 Q 134 52 206 104 Q 152 138 76 122 Z" fill="#38BDF8" opacity="0.18" />
+      <path d="M 82 178 Q 144 138 198 168" fill="none" stroke="#FFA8E2" stroke-width="7" stroke-linecap="round" opacity="0.26" />
+      <path d="M 62 134 Q 124 98 188 112" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity="0.18" />
     </g>
-    <circle cx="128" cy="128" r="84" fill="none" stroke="url(#${uid}-rim)" stroke-width="2.8" />
-    <circle cx="128" cy="128" r="90" fill="none" stroke="#F472B6" stroke-opacity="0.46" stroke-width="1.4" />
+    <circle cx="128" cy="128" r="82" fill="none" stroke="#4A044E" stroke-opacity="0.55" stroke-width="2" />
+    <circle cx="128" cy="128" r="85.5" fill="none" stroke="url(#${uid}-rim)" stroke-width="3.4" />
+    <circle cx="128" cy="128" r="91" fill="none" stroke="#F472B6" stroke-opacity="0.5" stroke-width="1.5" />
   </g>`;
 }
 
-/** Layer 3: Decorative ornaments (segmented arcs, cardinal stars, orbital rings, wings) */
+/** Sculpted guardian wing pair fanning upward around the shield orb */
+function renderGuardianWings(uid: string, mythic: boolean): string {
+  const left = mythic
+    ? `
+      <path d="M 84 154 C 54 140 34 114 26 76 C 42 94 56 106 72 112 C 58 112 46 108 36 102 C 52 118 68 126 84 131 Z" />
+      <path d="M 84 160 C 56 152 38 134 32 108 C 48 122 64 132 82 137 Z" opacity="0.95" />
+      <path d="M 85 166 C 62 162 48 150 42 130 C 56 142 70 148 84 150 Z" opacity="0.86" />
+      <path d="M 86 171 C 70 170 58 162 54 148 C 66 157 76 160 86 161 Z" opacity="0.72" />`
+    : `
+      <path d="M 86 152 C 58 138 38 114 32 80 C 48 96 62 108 76 114 C 62 114 52 110 42 105 C 56 120 70 128 84 132 Z" />
+      <path d="M 86 158 C 60 150 44 134 39 112 C 54 125 68 134 83 139 Z" opacity="0.92" />
+      <path d="M 87 164 C 68 160 54 150 49 134 C 62 144 74 149 85 151 Z" opacity="0.82" />`;
+
+  return `
+    <g fill="url(#${uid}-rim)" stroke="${mythic ? '#FFF5FA' : '#FFFDF0'}" stroke-width="0.8" stroke-linejoin="round">
+      ${left}
+      <g transform="translate(256 0) scale(-1 1)">${left}</g>
+    </g>`;
+}
+
+/** Layer 3: Decorative ornaments (tapered crescent arcs, cardinal diamond clasps, wings, orbital ribbons) */
 function renderOrnaments(rarity: RarityId, skill: SkillId, uid: string, animated: boolean): string {
   if (rarity === 'default') {
     return `<g data-layer="ornaments"></g>`;
@@ -290,40 +415,39 @@ function renderOrnaments(rarity: RarityId, skill: SkillId, uid: string, animated
 
   if (rarity === 'elite') {
     const spin = animated ? ' class="ea-anim-spin"' : '';
-    // 4 segmented cyan arcs spaced cleanly around the perimeter
+    // 4 sculpted tapered cyan energy brackets + crisp recessed blue ticks
+    const seg = (rot: number) => `
+      <g transform="rotate(${rot} 128 128)">
+        <path ${taperedArcRibbon(128, 128, 90.5, 90.5, -36, 36, 7.6, 0, 18)} fill="#7DD3FC" />
+        <path ${taperedArcRibbon(128, 128, 90.5, 90.5, -28, 28, 3.2, 0, 14)} fill="#FFFFFF" opacity="0.85" />
+        <path d="M 128 45 A 83 83 0 0 1 168 55" fill="none" stroke="#38BDF8" stroke-width="1.8" stroke-linecap="round" opacity="0.65" />
+      </g>`;
     return `<g data-layer="ornaments"${spin} filter="url(#${uid}-bloom-sm)">
-      <path d="M 128 38 A 90 90 0 0 1 191.6 64.4" fill="none" stroke="#7DD3FC" stroke-width="4.2" stroke-linecap="round" />
-      <path d="M 218 128 A 90 90 0 0 1 191.6 191.6" fill="none" stroke="#38BDF8" stroke-width="4.2" stroke-linecap="round" />
-      <path d="M 128 218 A 90 90 0 0 1 64.4 191.6" fill="none" stroke="#7DD3FC" stroke-width="4.2" stroke-linecap="round" />
-      <path d="M 38 128 A 90 90 0 0 1 64.4 64.4" fill="none" stroke="#38BDF8" stroke-width="4.2" stroke-linecap="round" />
-      <!-- Fine inner blue arc ticks -->
-      <path d="M 128 45 A 83 83 0 0 1 174 59" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" opacity="0.7" />
-      <path d="M 128 211 A 83 83 0 0 1 82 197" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" opacity="0.7" />
+      ${seg(0)}${seg(90)}${seg(180)}${seg(270)}
     </g>`;
   }
 
   if (rarity === 'epic') {
     const stars = [
-      [128, 39],
-      [217, 128],
-      [128, 217],
-      [39, 128],
-    ].map(([cx, cy]) =>
-      `<path d="${curvedStar(cx, cy, 12, 0.22)}" fill="#F5D0FE" stroke="#C026D3" stroke-width="0.9" />
-       <path d="${curvedStar(cx, cy, 6.5, 0.28)}" fill="#FFFFFF" />`
+      [128, 38, 13.5],
+      [218, 128, 12.5],
+      [128, 218, 13.5],
+      [38, 128, 12.5],
+    ].map(([cx, cy, r]) =>
+      `<path d="${curvedStar(cx, cy, r, 0.21)}" fill="#F7D6FF" stroke="#C026D3" stroke-width="1" />
+       <path d="${curvedStar(cx, cy, r * 0.52, 0.25)}" fill="#FFFFFF" />`
     ).join('');
 
     const shieldShards = skill === 'aegis' ? `
-      <path d="M 78 134 L 84 114 L 91 134 L 84 146 Z" fill="#F5D0FE" opacity="0.88" />
-      <path d="M 178 134 L 172 114 L 165 134 L 172 146 Z" fill="#F5D0FE" opacity="0.88" />
-    ` : '';
+      ${facetedCrystal(73, 134, 15, 11, 5.5, '#F5D0FE', '#86198F', -10)}
+      ${facetedCrystal(183, 134, 15, 11, 5.5, '#F5D0FE', '#86198F', 10)}` : '';
 
     return `<g data-layer="ornaments" filter="url(#${uid}-bloom-sm)">
-      <!-- Diagonal subtle filigree arcs -->
-      <path d="M 155 41 A 92 92 0 0 1 215 101" fill="none" stroke="#E879F9" stroke-width="1.6" stroke-linecap="round" opacity="0.6" />
-      <path d="M 101 215 A 92 92 0 0 1 41 155" fill="none" stroke="#C084FC" stroke-width="1.6" stroke-linecap="round" opacity="0.6" />
-      <path d="M 41 101 A 92 92 0 0 1 101 41" fill="none" stroke="#C084FC" stroke-width="1.2" stroke-linecap="round" opacity="0.4" />
-      <path d="M 215 155 A 92 92 0 0 1 155 215" fill="none" stroke="#E879F9" stroke-width="1.2" stroke-linecap="round" opacity="0.4" />
+      <!-- Tapered filigree arcs hugging the diagonal quadrants -->
+      <path ${taperedArcRibbon(128, 128, 92, 92, -74, -16, 4.2, 0, 16)} fill="#E879F9" opacity="0.82" />
+      <path ${taperedArcRibbon(128, 128, 92, 92, 16, 74, 4.2, 0, 16)} fill="#C084FC" opacity="0.72" />
+      <path ${taperedArcRibbon(128, 128, 92, 92, 106, 164, 4.2, 0, 16)} fill="#E879F9" opacity="0.82" />
+      <path ${taperedArcRibbon(128, 128, 92, 92, 196, 254, 4.2, 0, 16)} fill="#C084FC" opacity="0.72" />
       ${shieldShards}
       ${stars}
     </g>`;
@@ -332,37 +456,29 @@ function renderOrnaments(rarity: RarityId, skill: SkillId, uid: string, animated
   if (rarity === 'legendary') {
     const spin = animated ? ' class="ea-anim-spin"' : '';
     const stars = [
-      [128, 37, 15],
-      [219, 128, 13],
-      [128, 219, 15],
-      [37, 128, 13],
+      [128, 36, 16],
+      [220, 128, 14],
+      [128, 220, 16],
+      [36, 128, 14],
     ].map(([cx, cy, r]) =>
-      `<path d="${curvedStar(cx, cy, r, 0.22)}" fill="#FDE047" stroke="#FFFCE8" stroke-width="0.8" />
-       <path d="${curvedStar(cx, cy, r * 0.54, 0.26)}" fill="#FFFFFF" />`
+      `<path d="${curvedStar(cx, cy, r, 0.21)}" fill="#FDE047" stroke="#FFFCE8" stroke-width="0.9" />
+       <path d="${curvedStar(cx, cy, r * 0.52, 0.25)}" fill="#FFFFFF" />`
     ).join('');
 
     const skillAccent = skill === 'aegis'
-      ? `
-        <!-- Sculpted golden guardian wings flanking shield -->
-        <g fill="url(#${uid}-rim)" stroke="#FEF9C3" stroke-width="0.6">
-          <path d="M 86 150 Q 52 132 41 96 Q 60 112 75 117 Q 62 118 52 115 Q 68 128 84 132 Z" />
-          <path d="M 86 156 Q 58 148 48 126 Q 66 138 84 140 Z" opacity="0.88" />
-          <path d="M 170 150 Q 204 132 215 96 Q 196 112 181 117 Q 194 118 204 115 Q 188 128 172 132 Z" />
-          <path d="M 170 156 Q 198 148 208 126 Q 190 138 172 140 Z" opacity="0.88" />
-        </g>
-        <!-- Small golden crown floating above shield -->
-        <path d="M 110 88 L 114 76 L 122 83 L 128 72 L 134 83 L 142 76 L 146 88 Z" fill="url(#${uid}-rim)" stroke="#FFFBEB" stroke-width="0.8" />`
+      ? `${renderGuardianWings(uid, false)}
+         <!-- Sweeping subtle gold blade accents behind wings -->
+         <path ${taperedArcRibbon(128, 128, 97, 97, 130, 168, 4.5)} fill="#FDE047" opacity="0.72" />
+         <path ${taperedArcRibbon(128, 128, 97, 97, 12, 50, 4.5)} fill="#FDE047" opacity="0.72" />`
       : skill === 'lunar' || skill === 'nova'
-      ? `
-        <!-- Golden celestial orbital ring -->
-        <ellipse cx="128" cy="128" rx="102" ry="26" fill="none" stroke="url(#${uid}-swirl)" stroke-width="3.2" opacity="0.92" />
-        <ellipse cx="128" cy="128" rx="102" ry="26" fill="none" stroke="#FFFCE0" stroke-width="1" stroke-dasharray="140 280" opacity="0.85" />`
-      : `
-        <!-- Sweeping golden light-trail ribbon arcs -->
-        <g${spin}>
-          <path d="M 46 168 Q 36 86 116 42 Q 162 28 202 60 Q 152 38 106 54 Q 44 92 52 166 Z" fill="url(#${uid}-swirl)" opacity="0.9" />
-          <path d="M 210 88 Q 220 170 140 214 Q 94 228 54 196 Q 104 218 150 202 Q 212 164 204 90 Z" fill="url(#${uid}-swirl)" opacity="0.82" />
-        </g>`;
+      ? `<!-- Sweeping golden tapered celestial orbital ring -->
+         <path ${taperedArcRibbon(128, 128, 104, 24, 15, 165, 5.2, -10, 24)} fill="url(#${uid}-swirl)" />
+         <path ${taperedArcRibbon(128, 128, 104, 24, 195, 345, 4.4, -10, 24)} fill="#FDE047" opacity="0.82" />`
+      : `<!-- Dramatic tapered golden crescent swoosh ribbons -->
+         <g${spin}>
+           <path ${taperedArcRibbon(128, 128, 96, 86, 158, 316, 8.8, -14, 28)} fill="url(#${uid}-swirl)" />
+           <path ${taperedArcRibbon(128, 128, 96, 86, -22, 136, 7.6, -14, 28)} fill="url(#${uid}-swirl)" />
+         </g>`;
 
     return `<g data-layer="ornaments" filter="url(#${uid}-bloom-sm)">
       ${skillAccent}
@@ -370,49 +486,40 @@ function renderOrnaments(rarity: RarityId, skill: SkillId, uid: string, animated
     </g>`;
   }
 
-  // Mythic — elaborate counter-rotating cosmic energy rings + radiant stars + ethereal wings on shield
+  // Mythic — dramatic tapered counter-rotating cosmic ribbons + royal stars + sculpted guardian wings
   const spinA = animated ? ' class="ea-anim-spin-fast"' : '';
   const spinB = animated ? ' class="ea-anim-spin-reverse"' : '';
   const stars = [
-    [128, 34, 16],
-    [222, 128, 13],
-    [128, 222, 16],
-    [34, 128, 13],
+    [128, 33, 17.5],
+    [223, 128, 14.5],
+    [128, 223, 17.5],
+    [33, 128, 14.5],
   ].map(([cx, cy, r]) =>
-    `<path d="${curvedStar(cx, cy, r, 0.21)}" fill="#FDE68A" stroke="#F472B6" stroke-width="0.9" />
-     <path d="${curvedStar(cx, cy, r * 0.52, 0.28)}" fill="#FFFFFF" />`
+    `<path d="${curvedStar(cx, cy, r, 0.2)}" fill="#FDE68A" stroke="#F472B6" stroke-width="1" />
+     <path d="${curvedStar(cx, cy, r * 0.52, 0.26)}" fill="#FFFFFF" />`
   ).join('');
 
-  const skillAccent = skill === 'aegis'
-    ? `
-      <g fill="url(#${uid}-rim)" stroke="#FFFFFF" stroke-width="0.6">
-        <path d="M 88 152 Q 44 134 32 90 Q 54 106 74 113 Q 58 116 46 112 Q 66 128 84 132 Z" />
-        <path d="M 88 158 Q 52 152 40 124 Q 60 138 82 141 Z" opacity="0.92" />
-        <path d="M 89 164 Q 62 164 52 146 Q 68 155 86 154 Z" opacity="0.78" />
-        <path d="M 168 152 Q 212 134 224 90 Q 202 106 182 113 Q 198 116 210 112 Q 190 128 172 132 Z" />
-        <path d="M 168 158 Q 204 152 216 124 Q 196 138 174 141 Z" opacity="0.92" />
-        <path d="M 167 164 Q 194 164 204 146 Q 188 155 170 154 Z" opacity="0.78" />
-      </g>`
-    : '';
+  const skillAccent = skill === 'aegis' ? renderGuardianWings(uid, true) : '';
 
   return `<g data-layer="ornaments" filter="url(#${uid}-bloom-sm)">
     <g${spinA}>
-      <ellipse cx="128" cy="128" rx="108" ry="44" transform="rotate(-28 128 128)" fill="none" stroke="url(#${uid}-swirl)" stroke-width="4.4" opacity="0.92" />
-      <path d="M 38 158 C 68 208 178 196 214 118" fill="none" stroke="#FFF1F7" stroke-width="1.8" stroke-linecap="round" opacity="0.86" />
+      <path ${taperedArcRibbon(128, 128, 108, 46, 18, 172, 9.2, -26, 30)} fill="url(#${uid}-swirl)" />
+      <path ${taperedArcRibbon(128, 128, 108, 46, 198, 352, 6.2, -26, 30)} fill="#FFBEEB" opacity="0.88" />
     </g>
     <g${spinB}>
-      <ellipse cx="128" cy="128" rx="106" ry="40" transform="rotate(32 128 128)" fill="none" stroke="#F472B6" stroke-width="3.2" opacity="0.72" />
-      <path d="M 48 82 C 110 26 208 68 214 146" fill="none" stroke="#A855F7" stroke-width="2.6" stroke-linecap="round" opacity="0.78" />
+      <path ${taperedArcRibbon(128, 128, 106, 40, 28, 176, 7.6, 28, 30)} fill="#F472B6" opacity="0.86" />
+      <path ${taperedArcRibbon(128, 128, 106, 40, 208, 350, 5.4, 28, 30)} fill="#C084FC" opacity="0.8" />
     </g>
     ${skillAccent}
     ${stars}
   </g>`;
 }
 
-/** Layer 4: Central reusable skill illustration (independent of frame!) */
+/** Layer 4: Sculpted high-craft central skill artwork with tapered rays, faceted crystals & bevel depth */
 function renderArtwork(rarity: RarityId, skill: SkillId, uid: string, evolvedGlyph: boolean): string {
   const rank = RARITIES[rarity].rank;
   const fill = `url(#${uid}-glyph)`;
+  const shade = `url(#${uid}-glyph-shade)`;
   const cut = RARITIES[rarity].midCoreHex;
   const isEvolved = evolvedGlyph && rank >= 2;
 
@@ -420,140 +527,207 @@ function renderArtwork(rarity: RarityId, skill: SkillId, uid: string, evolvedGly
 
   if (skill === 'starbolt') {
     if (!isEvolved) {
-      // Pure reusable Starbolt base glyph (diagonal meteor orb + twin streaks)
+      // Default: Glassy comet head with crisp crescent cutout + 3 razor-tapered speed streaks
       body = `
-        <path d="M 88 158 L 118 128 M 99 167 L 127 139 M 82 145 L 106 121" stroke="${fill}" stroke-width="6.5" stroke-linecap="round" />
-        <circle cx="144" cy="108" r="24" fill="${fill}" />
-        <circle cx="138" cy="102" r="11" fill="${cut}" />
+        <path d="${taperedShard(80, 152, 114, 120, 0.9, 3.8)}" fill="${fill}" opacity="0.92" />
+        <path d="${taperedShard(84, 168, 126, 128, 1.0, 4.6)}" fill="${fill}" />
+        <path d="${taperedShard(100, 174, 134, 139, 0.9, 3.5)}" fill="${fill}" opacity="0.88" />
+        <circle cx="145" cy="107" r="24" fill="${fill}" />
+        <circle cx="140" cy="101" r="12.5" fill="${cut}" />
+        <path d="M 149 91 A 17 17 0 0 1 159 122 A 14 14 0 0 0 149 91 Z" fill="#FFFFFF" opacity="0.35" />
       `;
     } else if (rank === 2) {
-      // Elite: ringed planetoid comet
+      // Elite: Saturn-ringed comet orb with clean over/under ring split + razor twin streaks
       body = `
-        <path d="M 88 164 L 122 130 M 102 170 L 130 142" stroke="${fill}" stroke-width="5.8" stroke-linecap="round" />
-        <ellipse cx="142" cy="110" rx="34" ry="12" transform="rotate(-32 142 110)" fill="none" stroke="${fill}" stroke-width="5" />
-        <circle cx="142" cy="110" r="18" fill="${fill}" />
-        <circle cx="137" cy="104" r="7.5" fill="${cut}" />
+        <path d="${taperedShard(82, 167, 123, 128, 1.0, 4.4)}" fill="${fill}" />
+        <path d="${taperedShard(96, 173, 131, 137, 0.9, 3.6)}" fill="${fill}" opacity="0.92" />
+        <path d="${taperedShard(81, 152, 108, 126, 0.8, 2.8)}" fill="${fill}" opacity="0.72" />
+        <!-- Rear ring half -->
+        <path d="M 114 128 A 35 12 -30 0 1 172 93" fill="none" stroke="${shade}" stroke-width="5.2" stroke-linecap="round" opacity="0.7" />
+        <!-- Planetoid core -->
+        <circle cx="143" cy="110" r="19" fill="${fill}" />
+        <circle cx="138" cy="104" r="9.2" fill="${cut}" />
+        <!-- Front ring half sweeping sharply across -->
+        <path d="M 172 93 A 35 12 -30 0 1 114 128" fill="none" stroke="${fill}" stroke-width="5.8" stroke-linecap="round" />
+        <path d="${curvedStar(166, 86, 6.2, 0.22)}" fill="#FFFFFF" />
       `;
     } else if (rank === 3) {
-      // Epic: faceted crystal lance
+      // Epic: Multi-faceted octahedral crystal spearhead + trailing energy shards & micro diamonds
       body = `
-        <path d="M 89 164 L 116 137 M 103 168 L 124 147 M 86 150 L 106 130" stroke="${fill}" stroke-width="5" stroke-linecap="round" />
-        <path d="M 164 84 L 146 136 L 122 134 L 120 110 Z" fill="${fill}" />
-        <path d="M 164 84 L 134 123 L 122 134" fill="none" stroke="${cut}" stroke-width="2.4" />
-        <path d="M 164 84 L 146 136 L 134 123" fill="none" stroke="${cut}" stroke-width="1.8" />
-        <path d="${curvedStar(158, 134, 7, 0.25)}" fill="${fill}" />
+        <path d="${taperedShard(82, 166, 118, 132, 0.9, 3.8)}" fill="${fill}" />
+        <path d="${taperedShard(94, 173, 128, 141, 0.8, 3.4)}" fill="${fill}" opacity="0.9" />
+        <path d="${taperedShard(80, 150, 108, 125, 0.8, 2.8)}" fill="${fill}" opacity="0.75" />
+        ${facetedCrystal(144, 109, 32, 24, 18, fill, cut, 42)}
+        <path d="${curvedStar(164, 136, 8, 0.22)}" fill="#FFFFFF" />
+        <path d="${curvedStar(124, 92, 6, 0.22)}" fill="${fill}" opacity="0.9" />
       `;
     } else if (rank === 4) {
-      // Legendary: radiant starburst comet
+      // Legendary: Blazing 10-ray asymmetric starburst comet + sweeping tapered motion shards
       body = `
-        <path d="M 84 166 L 120 130 M 98 171 L 128 141 M 82 152 L 106 128" stroke="${fill}" stroke-width="5.6" stroke-linecap="round" />
-        <path d="${fourPointStar(145, 108, 30, 10)}" fill="${fill}" />
-        <path d="${fourPointStar(145, 108, 22, 8)}" transform="rotate(45 145 108)" fill="${fill}" />
-        <circle cx="145" cy="108" r="7" fill="#FFFFFF" />
-        <path d="${curvedStar(124, 156, 7.5, 0.25)}" fill="${fill}" />
+        <path d="${taperedShard(78, 168, 122, 128, 1.0, 5.0)}" fill="${fill}" />
+        <path d="${taperedShard(94, 175, 132, 139, 0.8, 3.6)}" fill="${fill}" opacity="0.9" />
+        <path d="${taperedShard(80, 151, 112, 122, 0.8, 3.2)}" fill="${fill}" opacity="0.82" />
+        <path d="${sharpStarburst(146, 108, 8, 34, 21, 9.5, -18)}" fill="${fill}" />
+        <path d="${sharpStarburst(146, 108, 4, 26, 26, 9, 27)}" fill="#FFFFFF" opacity="0.9" />
+        <circle cx="146" cy="108" r="8.5" fill="#FFFFFF" />
+        <path d="${curvedStar(122, 160, 8.5, 0.22)}" fill="#FFFCE0" />
+        <path d="${curvedStar(164, 136, 5.2, 0.24)}" fill="#FFFFFF" />
       `;
     } else {
-      // Mythic: astral staff bolt
+      // Mythic: Ornate celestial astral scepter/bolt with diamond hilt, notched halo ring & radiant core
       body = `
-        <path d="M 92 164 L 130 126" stroke="${fill}" stroke-width="7.5" stroke-linecap="round" />
-        <path d="M 88 168 L 104 152 L 96 144 Z" fill="${fill}" />
-        <circle cx="144" cy="112" r="24" fill="none" stroke="${fill}" stroke-width="6.5" />
-        <circle cx="144" cy="112" r="10.5" fill="${fill}" />
-        <path d="M 160 96 L 170 86 M 120 112 L 112 112 M 144 88 L 144 80" stroke="${fill}" stroke-width="4.5" stroke-linecap="round" />
+        <!-- Tapered diagonal staff shaft + diamond pommel -->
+        <path d="${taperedShard(86, 169, 131, 125, 3.0, 4.4)}" fill="${fill}" />
+        <path d="M 80 175 L 92 159 L 100 167 L 84 179 Z" fill="#FFFFFF" />
+        <!-- Collar crescent wings beneath orb -->
+        <path d="M 118 122 Q 130 120 135 138 Q 124 134 118 122 Z" fill="${fill}" />
+        <path d="M 134 138 Q 136 126 118 122" fill="none" stroke="${cut}" stroke-width="1.2" opacity="0.45" />
+        <!-- Outer notched astral halo ring -->
+        <circle cx="146" cy="110" r="26" fill="none" stroke="${fill}" stroke-width="5.2" />
+        <path d="${taperedShard(165, 91, 179, 77, 3.2, 0.7)}" fill="#FFFFFF" />
+        <path d="${taperedShard(122, 110, 110, 110, 3.0, 0.7)}" fill="${fill}" />
+        <path d="${taperedShard(146, 86, 146, 74, 3.0, 0.7)}" fill="${fill}" />
+        <path d="${taperedShard(170, 110, 182, 110, 3.0, 0.7)}" fill="${fill}" />
+        <!-- Luminous core jewel -->
+        <circle cx="146" cy="110" r="13" fill="${fill}" />
+        <circle cx="146" cy="110" r="7.2" fill="${cut}" />
+        <circle cx="146" cy="110" r="3.6" fill="#FFFFFF" />
       `;
     }
   } else if (skill === 'aegis') {
-    const baseShield = `M 128 84 L 164 96 L 160 134 Q 156 158 128 174 Q 100 158 96 134 L 92 96 Z`;
+    // Sculpted concave-top heraldic crest shield with flared shoulders & sharp bottom keel
+    const outerShield = `M 128 84 Q 144 96 168 95 C 168 124 162 152 128 176 C 94 152 88 124 88 95 Q 112 96 128 84 Z`;
+    const innerRim = `M 128 91 Q 142 101 161 100 C 161 124 156 147 128 168 C 100 147 95 124 95 100 Q 114 101 128 91 Z`;
+
     if (!isEvolved) {
       body = `
-        <path d="${baseShield}" fill="${fill}" />
-        <path d="M 134 114 A 15 15 0 1 0 134 142 A 11.5 11.5 0 1 1 134 114 Z" fill="${cut}" />
+        <path d="${outerShield}" fill="${fill}" />
+        <path d="${innerRim}" fill="none" stroke="${cut}" stroke-width="1.8" opacity="0.32" />
+        <path d="M 134 114 A 15.5 15.5 0 1 0 134 144 A 11.8 11.8 0 1 1 134 114 Z" fill="${cut}" />
       `;
     } else if (rank === 2) {
       body = `
-        <path d="${baseShield}" fill="${fill}" />
-        <path d="M 133 114 A 15 15 0 1 0 133 142 A 11 11 0 1 1 133 114 Z" fill="${cut}" />
-        <path d="${curvedStar(137, 120, 6.8, 0.24)}" fill="${cut}" />
+        <path d="${outerShield}" fill="${fill}" />
+        <path d="${innerRim}" fill="none" stroke="${cut}" stroke-width="2" opacity="0.38" />
+        <path d="M 133 114 A 15.5 15.5 0 1 0 133 144 A 11.2 11.2 0 1 1 133 114 Z" fill="${cut}" />
+        <path d="${curvedStar(139, 120, 7.6, 0.22)}" fill="${cut}" />
       `;
     } else if (rank === 3) {
       body = `
-        <path d="${baseShield}" fill="${fill}" />
-        <path d="M 128 102 L 143 128 L 128 154 L 113 128 Z" fill="none" stroke="${cut}" stroke-width="4.2" />
-        <path d="M 128 104 L 128 152 M 114 128 L 142 128" stroke="${cut}" stroke-width="2.4" />
+        <path d="${outerShield}" fill="${fill}" />
+        <path d="${innerRim}" fill="none" stroke="${cut}" stroke-width="2" opacity="0.36" />
+        <path d="M 128 104 L 145 130 L 128 156 L 111 130 Z" fill="${cut}" />
+        <path d="M 128 109 L 140 130 L 128 151 L 116 130 Z" fill="${fill}" opacity="0.92" />
+        <path d="M 128 109 L 128 151 M 116 130 L 140 130" stroke="${cut}" stroke-width="2.2" />
       `;
     } else if (rank === 4) {
+      // Legendary: sculpted shield + hovering 3-point royal crown + radiant 4-point cutout star
+      const crownShield = `M 128 96 Q 143 106 164 105 C 164 130 158 153 128 174 C 98 153 92 130 92 105 Q 113 106 128 96 Z`;
       body = `
-        <path d="M 128 92 L 160 103 L 157 136 Q 153 158 128 172 Q 103 158 99 136 L 96 103 Z" fill="${fill}" />
-        <path d="${curvedStar(128, 130, 17, 0.26)}" fill="${cut}" />
+        <path d="M 106 94 L 109 79 L 119 87 L 128 73 L 137 87 L 147 79 L 150 94 Z" fill="${fill}" stroke="#FFFBEB" stroke-width="0.9" stroke-linejoin="round" />
+        <circle cx="128" cy="70" r="3" fill="#FFFFFF" />
+        <path d="${crownShield}" fill="${fill}" />
+        <path d="M 128 101 Q 141 110 157 109 C 157 129 152 148 128 166 C 104 148 99 129 99 109 Q 115 110 128 101 Z" fill="none" stroke="${cut}" stroke-width="1.8" opacity="0.32" />
+        <path d="${curvedStar(128, 134, 18.5, 0.23)}" fill="${cut}" />
+        <path d="${curvedStar(128, 134, 7.5, 0.28)}" fill="#FFFFFF" opacity="0.92" />
       `;
     } else {
+      // Mythic: sacred crest shield with circular mandala cutout and radiant white star
       body = `
-        <path d="${baseShield}" fill="${fill}" />
-        <circle cx="128" cy="128" r="21" fill="${cut}" />
-        <path d="${curvedStar(128, 128, 16, 0.26)}" fill="#FFFFFF" />
+        <path d="${outerShield}" fill="${fill}" />
+        <path d="${innerRim}" fill="none" stroke="${cut}" stroke-width="2" opacity="0.4" />
+        <circle cx="128" cy="129" r="22" fill="${cut}" />
+        <circle cx="128" cy="129" r="17" fill="none" stroke="${fill}" stroke-width="2.2" opacity="0.82" />
+        <path d="${curvedStar(128, 129, 20, 0.21)}" fill="#FFFFFF" />
+        <circle cx="128" cy="129" r="4.5" fill="${fill}" />
       `;
     }
   } else if (skill === 'lunar') {
     if (!isEvolved || rank === 2) {
-      const rayWidth = rank === 2 ? 7 : 6.2;
+      // Default & Elite: crisp crescent moon + sharp star + 3 flared trapezoidal beam rays
       body = `
-        <path d="M 146 98 A 27 27 0 1 0 146 142 A 20 20 0 1 1 146 98 Z" fill="${fill}" />
-        <path d="${curvedStar(154, 102, rank === 2 ? 12 : 10.5, 0.24)}" fill="${fill}" />
-        <path d="M 109 150 L 103 169 M 128 154 L 128 174 M 147 150 L 153 169" stroke="${fill}" stroke-width="${rayWidth}" stroke-linecap="round" />
+        <path d="M 146 95 A 28 28 0 1 0 146 142 A 20.5 20.5 0 1 1 146 95 Z" fill="${fill}" />
+        <path d="${curvedStar(154, 100, rank === 2 ? 13 : 11.5, 0.22)}" fill="#FFFFFF" />
+        <path d="${taperedShard(112, 150, 99, 173, 3.2, 5.2)}" fill="${fill}" />
+        <path d="${taperedShard(128, 153, 128, 178, 3.6, 5.8)}" fill="${fill}" />
+        <path d="${taperedShard(144, 150, 157, 173, 3.2, 5.2)}" fill="${fill}" />
       `;
     } else if (rank === 3) {
+      // Epic: crescent moon + radiant star + 3 faceted vertical diamond crystal beams
       body = `
-        <path d="M 144 96 A 25 25 0 1 0 144 138 A 19 19 0 1 1 144 96 Z" fill="${fill}" />
-        <path d="${curvedStar(154, 100, 12, 0.24)}" fill="${fill}" />
-        <path d="M 106 146 L 112 162 L 106 174 L 100 162 Z" fill="${fill}" />
-        <path d="M 128 148 L 135 164 L 128 178 L 121 164 Z" fill="${fill}" />
-        <path d="M 150 146 L 156 162 L 150 174 L 144 162 Z" fill="${fill}" />
+        <path d="M 145 94 A 26 26 0 1 0 145 138 A 19 19 0 1 1 145 94 Z" fill="${fill}" />
+        <path d="${curvedStar(155, 98, 13, 0.21)}" fill="#FFFFFF" />
+        ${facetedCrystal(102, 161, 14, 16, 6.2, fill, cut, 16)}
+        ${facetedCrystal(128, 163, 17, 19, 7.6, fill, cut, 0)}
+        ${facetedCrystal(154, 161, 14, 16, 6.2, fill, cut, -16)}
       `;
     } else if (rank === 4) {
+      // Legendary: dramatic 12-ray golden solar burst + 3 crisp flared downward light shards
       body = `
-        <path d="${fourPointStar(128, 114, 28, 12)}" fill="${fill}" />
-        <path d="${fourPointStar(128, 114, 24, 10)}" transform="rotate(30 128 114)" fill="${fill}" />
-        <path d="${fourPointStar(128, 114, 24, 10)}" transform="rotate(60 128 114)" fill="${fill}" />
-        <circle cx="128" cy="114" r="11" fill="#FFFDF0" />
-        <path d="M 109 147 L 99 170 M 128 150 L 128 175 M 147 147 L 157 170" stroke="${fill}" stroke-width="6.2" stroke-linecap="round" />
+        <path d="${sharpStarburst(128, 114, 12, 32, 22, 11.5, -90)}" fill="${fill}" />
+        <circle cx="128" cy="114" r="12.5" fill="#FFFDF0" />
+        <circle cx="128" cy="114" r="7.5" fill="${fill}" opacity="0.5" />
+        <path d="${taperedShard(112, 147, 96, 175, 3.0, 5.8)}" fill="${fill}" />
+        <path d="${taperedShard(128, 150, 128, 180, 3.4, 6.4)}" fill="${fill}" />
+        <path d="${taperedShard(144, 147, 160, 175, 3.0, 5.8)}" fill="${fill}" />
       `;
     } else {
+      // Mythic: blazing 16-ray eclipse sunburst with crisp hollow dark ring + 3 faceted spear shards
       body = `
-        <path d="${fourPointStar(128, 116, 34, 13)}" fill="${fill}" />
-        <path d="${fourPointStar(128, 116, 30, 11)}" transform="rotate(22.5 128 116)" fill="${fill}" />
-        <path d="${fourPointStar(128, 116, 30, 11)}" transform="rotate(45 128 116)" fill="${fill}" />
-        <path d="${fourPointStar(128, 116, 30, 11)}" transform="rotate(67.5 128 116)" fill="${fill}" />
-        <circle cx="128" cy="116" r="12" fill="${cut}" />
-        <circle cx="128" cy="116" r="7.5" fill="#FFFFFF" />
-        <path d="M 108 150 L 97 172 M 128 153 L 128 178 M 148 150 L 159 172" stroke="${fill}" stroke-width="5.8" stroke-linecap="round" />
+        <path d="${sharpStarburst(128, 114, 16, 36, 25, 13.5, -90)}" fill="${fill}" />
+        <circle cx="128" cy="114" r="14.5" fill="${cut}" />
+        <circle cx="128" cy="114" r="10.2" fill="#FFFFFF" />
+        <circle cx="128" cy="114" r="6" fill="${cut}" />
+        ${facetedCrystal(100, 163, 15, 17, 6, fill, cut, 20)}
+        ${facetedCrystal(128, 165, 19, 20, 7.6, fill, cut, 0)}
+        ${facetedCrystal(156, 163, 15, 17, 6, fill, cut, -20)}
       `;
     }
   } else if (skill === 'vital') {
-    // Vital Blossom (Healing)
+    // Sculpted 7-petal sacred lotus blossom + glowing diamond heart + flared healing cross
     body = `
-      <path d="M 128 84 Q 146 112 128 148 Q 110 112 128 84 Z" fill="${fill}" />
-      <path d="M 128 148 Q 92 128 88 102 Q 114 110 128 148 Z" fill="${fill}" opacity="0.92" />
-      <path d="M 128 148 Q 164 128 168 102 Q 142 110 128 148 Z" fill="${fill}" opacity="0.92" />
-      <path d="M 128 148 Q 96 154 84 136 Q 112 134 128 148 Z" fill="${fill}" opacity="0.78" />
-      <path d="M 128 148 Q 160 154 172 136 Q 144 134 128 148 Z" fill="${fill}" opacity="0.78" />
-      <path d="M 128 153 L 128 172 M 119 162 L 137 162" stroke="${fill}" stroke-width="5.5" stroke-linecap="round" />
-      <circle cx="128" cy="118" r="5" fill="${cut}" />
+      <!-- Outer wide calyx petals -->
+      <path d="M 128 148 C 96 154 78 140 76 118 C 98 120 116 132 128 148 Z" fill="${shade}" opacity="0.88" />
+      <path d="M 128 148 C 160 154 178 140 180 118 C 158 120 140 132 128 148 Z" fill="${shade}" opacity="0.88" />
+      <!-- Mid upward flaring petals -->
+      <path d="M 128 146 C 98 134 86 108 92 86 C 110 98 122 118 128 146 Z" fill="${fill}" opacity="0.94" />
+      <path d="M 128 146 C 158 134 170 108 164 86 C 146 98 134 118 128 146 Z" fill="${fill}" opacity="0.94" />
+      <!-- Central sculpted crown lotus petal with crisp negative-space vein -->
+      <path d="M 128 74 C 149 102 146 132 128 149 C 110 132 107 102 128 74 Z" fill="${fill}" />
+      <path d="M 128 96 L 137 118 L 128 136 L 119 118 Z" fill="${cut}" />
+      <path d="${curvedStar(128, 117, 7.2, 0.22)}" fill="#FFFFFF" />
+      <!-- Crisp flared healing cross emblem below lotus -->
+      <path d="${taperedShard(128, 152, 128, 178, 3.2, 3.2)}" fill="${fill}" />
+      <path d="${taperedShard(115, 165, 141, 165, 3.2, 3.2)}" fill="${fill}" />
+      <path d="${curvedStar(100, 86, 5.2, 0.24)}" fill="#FFFFFF" opacity="0.85" />
+      <path d="${curvedStar(156, 86, 5.2, 0.24)}" fill="#FFFFFF" opacity="0.85" />
     `;
   } else if (skill === 'dash') {
-    // Astral Dash (Movement)
+    // Razor-sculpted winged wind-blade chevron + sleek tapered afterimages + slipstream spark
     body = `
-      <path d="M 118 90 L 160 128 L 118 166 L 106 154 L 135 128 L 106 102 Z" fill="${fill}" />
-      <path d="M 88 104 L 114 128 L 88 152 L 80 144 L 98 128 L 80 112 Z" fill="${fill}" opacity="0.72" />
-      <path d="M 152 104 L 172 128 L 152 152" fill="none" stroke="${fill}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity="${isEvolved && rank >= 4 ? '0.95' : '0'}" />
+      <!-- Trailing ghost afterimage blades -->
+      <path d="M 76 105 L 106 128 L 76 151 L 90 128 Z" fill="${shade}" opacity="0.58" />
+      <path d="M 96 96 L 132 128 L 96 160 L 114 128 Z" fill="${fill}" opacity="0.82" />
+      <!-- Primary heroic winged dash blade -->
+      <path d="M 116 82 C 138 98 158 112 174 128 C 158 144 138 158 116 174 L 136 128 Z" fill="${fill}" />
+      <!-- Sharp carved inner facet channel -->
+      <path d="M 131 102 L 160 128 L 131 154 L 143 128 Z" fill="${cut}" opacity="0.72" />
+      <!-- Luminous leading prow needle -->
+      <path d="${taperedShard(148, 128, 184, 128, 3.6, 0.6)}" fill="#FFFFFF" />
+      <path d="${taperedShard(80, 128, 134, 128, 0.6, 2.8)}" fill="#FFFFFF" opacity="0.85" />
+      ${isEvolved && rank >= 4 ? `<path d="${curvedStar(178, 102, 7.5, 0.22)}" fill="#FFFFFF" />` : ''}
     `;
   } else {
-    // Nova Convergence (Ultimate)
+    // Stellar Convergence: sculpted astrolabe supernova with needle-sharp rays & tilted orbital rings
     body = `
-      <path d="${curvedStar(128, 128, 42, 0.2)}" fill="${fill}" />
-      <path d="${curvedStar(128, 128, 28, 0.28)}" transform="rotate(45 128 128)" fill="${fill}" />
-      <circle cx="128" cy="128" r="14" fill="${cut}" />
-      <circle cx="128" cy="128" r="7.5" fill="#FFFFFF" />
-      ${isEvolved && rank >= 3 ? `<circle cx="128" cy="128" r="34" fill="none" stroke="${fill}" stroke-width="3.2" stroke-dasharray="18 12" />` : ''}
+      ${isEvolved && rank >= 3 ? `<path ${taperedArcRibbon(128, 128, 44, 15, 16, 168, 4.6, -24, 20)} fill="${fill}" opacity="0.92" />
+      <path ${taperedArcRibbon(128, 128, 44, 15, 196, 348, 3.8, -24, 20)} fill="${shade}" opacity="0.76" />` : ''}
+      <path d="${sharpStarburst(128, 128, 8, 48, 31, 9.5, -90)}" fill="${fill}" />
+      <path d="${sharpStarburst(128, 128, 4, 38, 38, 11, -90)}" fill="#FFFFFF" opacity="0.92" />
+      <circle cx="128" cy="128" r="13.5" fill="${cut}" />
+      <circle cx="128" cy="128" r="7.4" fill="#FFFFFF" />
+      <path d="${curvedStar(94, 96, 5.8, 0.22)}" fill="#FFFFFF" />
+      <path d="${curvedStar(162, 160, 5.8, 0.22)}" fill="#FFFFFF" />
     `;
   }
 
@@ -569,38 +743,38 @@ function renderParticles(rarity: RarityId, uid: string, animated: boolean): stri
   const cls = animated ? ' class="ea-anim-sparkle"' : '';
   if (rarity === 'epic') {
     return `<g data-layer="particles"${cls}>
-      <path d="${curvedStar(60, 74, 5.2, 0.24)}" fill="#F5D0FE" />
-      <path d="${curvedStar(198, 86, 4.6, 0.24)}" fill="#FFFFFF" />
-      <path d="${curvedStar(188, 192, 5.4, 0.24)}" fill="#E879F9" />
-      <circle cx="64" cy="182" r="2.2" fill="#F5D0FE" />
-      <circle cx="176" cy="60" r="1.8" fill="#FFFFFF" />
+      <path d="${curvedStar(58, 72, 6.2, 0.22)}" fill="#F5D0FE" />
+      <path d="${curvedStar(200, 82, 5.4, 0.22)}" fill="#FFFFFF" />
+      <path d="${curvedStar(190, 194, 6.0, 0.22)}" fill="#E879F9" />
+      <path d="${curvedStar(62, 184, 4.4, 0.24)}" fill="#FFFFFF" />
+      <circle cx="176" cy="56" r="2.0" fill="#FFFFFF" />
     </g>`;
   }
 
   if (rarity === 'legendary') {
     return `<g data-layer="particles"${cls} filter="url(#${uid}-bloom-sm)">
-      <path d="${curvedStar(52, 72, 6.2, 0.22)}" fill="#FFFDE0" />
-      <path d="${curvedStar(204, 68, 5.4, 0.22)}" fill="#FDE047" />
-      <path d="${curvedStar(46, 178, 5.6, 0.22)}" fill="#FFFFFF" />
-      <path d="${curvedStar(208, 182, 6.4, 0.22)}" fill="#FEF08A" />
-      <circle cx="78" cy="48" r="2.1" fill="#FFFBEB" />
-      <circle cx="182" cy="208" r="2.3" fill="#FDE047" />
-      <circle cx="196" cy="108" r="1.6" fill="#FFFFFF" />
+      <path d="${curvedStar(50, 70, 7.2, 0.2)}" fill="#FFFDE0" />
+      <path d="${curvedStar(206, 66, 6.2, 0.2)}" fill="#FDE047" />
+      <path d="${curvedStar(44, 180, 6.6, 0.2)}" fill="#FFFFFF" />
+      <path d="${curvedStar(210, 184, 7.2, 0.2)}" fill="#FEF08A" />
+      <circle cx="78" cy="46" r="2.2" fill="#FFFBEB" />
+      <circle cx="182" cy="210" r="2.4" fill="#FDE047" />
+      <circle cx="198" cy="108" r="1.8" fill="#FFFFFF" />
     </g>`;
   }
 
   // Mythic cosmic dust + bright rose/gold sparkles
   return `<g data-layer="particles"${cls} filter="url(#${uid}-bloom-sm)">
-    <path d="${curvedStar(48, 66, 7.2, 0.21)}" fill="#FFFFFF" />
-    <path d="${curvedStar(208, 62, 6.8, 0.21)}" fill="#F9A8D4" />
-    <path d="${curvedStar(42, 180, 6.4, 0.21)}" fill="#FDE68A" />
-    <path d="${curvedStar(212, 188, 7.0, 0.21)}" fill="#FFFFFF" />
-    <path d="${curvedStar(166, 46, 4.5, 0.25)}" fill="#E879F9" />
-    <path d="${curvedStar(88, 212, 4.8, 0.25)}" fill="#F9A8D4" />
-    <circle cx="74" cy="46" r="2.2" fill="#FFFFFF" />
-    <circle cx="222" cy="104" r="1.8" fill="#FDE68A" />
-    <circle cx="34" cy="144" r="1.9" fill="#F9A8D4" />
-    <circle cx="190" cy="212" r="2.4" fill="#E879F9" />
+    <path d="${curvedStar(46, 64, 8.2, 0.2)}" fill="#FFFFFF" />
+    <path d="${curvedStar(210, 60, 7.4, 0.2)}" fill="#FFA8DC" />
+    <path d="${curvedStar(40, 182, 7.0, 0.2)}" fill="#FDE68A" />
+    <path d="${curvedStar(214, 190, 7.8, 0.2)}" fill="#FFFFFF" />
+    <path d="${curvedStar(168, 44, 5.2, 0.22)}" fill="#E879F9" />
+    <path d="${curvedStar(86, 214, 5.2, 0.22)}" fill="#F9A8D4" />
+    <circle cx="74" cy="44" r="2.2" fill="#FFFFFF" />
+    <circle cx="224" cy="104" r="1.9" fill="#FDE68A" />
+    <circle cx="32" cy="144" r="2.0" fill="#F9A8D4" />
+    <circle cx="192" cy="214" r="2.4" fill="#E879F9" />
   </g>`;
 }
 
@@ -608,7 +782,7 @@ function renderParticles(rarity: RarityId, uid: string, animated: boolean): stri
 function renderHover(uid: string): string {
   return `<g data-layer="hover" clip-path="url(#${uid}-orb-clip)">
     <rect x="40" y="40" width="176" height="176" fill="url(#${uid}-sheen)" />
-    <circle cx="128" cy="128" r="76" fill="#FFFFFF" opacity="0.09" />
+    <circle cx="128" cy="128" r="76" fill="#FFFFFF" opacity="0.1" />
   </g>`;
 }
 
@@ -671,7 +845,10 @@ export function buildStandaloneGlyphSvgMarkup(skill: SkillId, uid: string, color
     evolvedGlyph: false,
     animated: false,
   });
-  return temp.replace(/#EDE9FE/g, color).replace(/#8E6AE0/g, 'rgba(0,0,0,0.0)');
+  return temp
+    .replace(/#EDE9FE/g, color)
+    .replace(/#C4B5FD/g, color)
+    .replace(/#8E6AE0/g, 'rgba(0,0,0,0.0)');
 }
 
 /** Tier header divider flourish matching the attached reference image */

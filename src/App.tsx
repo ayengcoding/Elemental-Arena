@@ -7,6 +7,8 @@ import { LayerStudio } from './components/LayerStudio';
 import { StatesView } from './components/StatesView';
 import { FramesAndGearView } from './components/FramesAndGearView';
 import { LobbyKitView } from './components/LobbyKitView';
+import { GlideHudView } from './components/GlideHudView';
+import { MonstersView } from './components/MonstersView';
 import { RobloxGuideView } from './components/RobloxGuideView';
 
 const NAV_ITEMS: Array<{ id: NavTab; label: string }> = [
@@ -15,11 +17,13 @@ const NAV_ITEMS: Array<{ id: NavTab; label: string }> = [
   { id: 'states', label: 'States' },
   { id: 'gear', label: 'Aeris Gear' },
   { id: 'lobby', label: 'Lobby UI' },
+  { id: 'glide', label: 'Glide HUD' },
+  { id: 'monsters', label: 'Monsters' },
   { id: 'roblox', label: 'Roblox Guide' },
 ];
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<NavTab>('matrix');
+  const [activeTab, setActiveTab] = useState<NavTab>('monsters');
   const [backdrop, setBackdrop] = useState<BackdropId>('arena-violet');
   const [evolvedGlyph, setEvolvedGlyph] = useState(true);
   const [animated, setAnimated] = useState(true);
@@ -75,7 +79,7 @@ export default function App() {
             Elemental Arena
           </button>
 
-          <nav className="hidden md:flex items-center gap-6" aria-label="Primary">
+          <nav className="hidden md:flex items-center gap-5" aria-label="Primary">
             {NAV_ITEMS.map((item) => {
               const active = activeTab === item.id;
               return (
@@ -183,6 +187,24 @@ export default function App() {
 
         {activeTab === 'lobby' && (
           <LobbyKitView
+            backdrop={backdrop}
+            onBackdropChange={setBackdrop}
+            onNotify={notify}
+          />
+        )}
+
+        {activeTab === 'glide' && (
+          <GlideHudView
+            backdrop={backdrop}
+            onBackdropChange={setBackdrop}
+            resolution={resolution}
+            onResolutionChange={setResolution}
+            onNotify={notify}
+          />
+        )}
+
+        {activeTab === 'monsters' && (
+          <MonstersView
             backdrop={backdrop}
             onBackdropChange={setBackdrop}
             onNotify={notify}

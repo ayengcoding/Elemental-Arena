@@ -69,12 +69,6 @@ export const LobbyKitView: React.FC<LobbyKitViewProps> = ({
   const luaFilename =
     luaTab === 'builder' ? 'LobbyGuiBuilder.lua' : 'LobbyGuiController.client.lua';
 
-  const startBtnId = battlePress
-    ? 'btn_start_pressed'
-    : battleHover
-    ? 'btn_start_hover'
-    : 'btn_start_default';
-
   const handleDownloadOne = async (asset: LobbyAssetSpec) => {
     const svg = asset.render(`lby-dl-${asset.id}`);
     await downloadSvgAsPng(svg, asset.filename, asset.width, asset.height);
@@ -225,14 +219,24 @@ export const LobbyKitView: React.FC<LobbyKitViewProps> = ({
             </div>
 
             {/* CurrencyBar & UtilityButtons */}
-            <div className="hidden sm:flex items-center gap-3">
-              <div className="flex items-center gap-2 rounded-full border border-violet-300/25 bg-[#190c35]/80 px-3 py-1">
-                <SafeSvgCanvas markup={assetById.icon_gem.render('prev-gem')} size={18} label="Gems" />
+            <div className="hidden sm:flex items-center gap-3.5">
+              <div className="flex items-center gap-2 rounded-full border border-violet-300/30 bg-[#190c35]/85 pl-1 pr-3 py-1">
+                <img
+                  src={`${import.meta.env.BASE_URL}assets/lobby/icon_gem_hd.png`}
+                  alt="Gems"
+                  className="-my-1.5 -ml-1 h-8 w-8 object-contain shrink-0 drop-shadow-[0_0_8px_rgba(56,189,248,0.45)]"
+                  draggable={false}
+                />
                 <span className="font-mono text-xs font-semibold text-white tabular-nums">3,420</span>
                 <SafeSvgCanvas markup={assetById.icon_plus.render('prev-p1')} size={12} label="Add Gems" />
               </div>
-              <div className="flex items-center gap-2 rounded-full border border-violet-300/25 bg-[#190c35]/80 px-3 py-1">
-                <SafeSvgCanvas markup={assetById.icon_coin.render('prev-coin')} size={18} label="Coins" />
+              <div className="flex items-center gap-2 rounded-full border border-violet-300/30 bg-[#190c35]/85 pl-1 pr-3 py-1">
+                <img
+                  src={`${import.meta.env.BASE_URL}assets/lobby/icon_coin_hd.png`}
+                  alt="Coins"
+                  className="-my-1.5 -ml-1 h-8 w-8 object-contain shrink-0 drop-shadow-[0_0_8px_rgba(250,204,21,0.4)]"
+                  draggable={false}
+                />
                 <span className="font-mono text-xs font-semibold text-white tabular-nums">218,750</span>
                 <SafeSvgCanvas markup={assetById.icon_plus.render('prev-p2')} size={12} label="Add Coins" />
               </div>
@@ -368,13 +372,19 @@ export const LobbyKitView: React.FC<LobbyKitViewProps> = ({
                     setSelectedNode('LobbyGui.MainContent.BattlePanel.StartBattleButton');
                     onNotify(`Triggered Start Battle (${activeMode.replace('btn_', '')})`);
                   }}
-                  className="w-full transition-transform hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+                  className={`w-full flex items-center justify-center transition-all duration-150 cursor-pointer ${
+                    battlePress
+                      ? 'scale-[0.97] brightness-90'
+                      : battleHover
+                      ? 'scale-[1.03] brightness-110 drop-shadow-[0_0_20px_rgba(232,121,249,0.58)]'
+                      : 'drop-shadow-[0_6px_18px_rgba(124,58,237,0.42)]'
+                  }`}
                 >
-                  <SafeSvgCanvas
-                    markup={assetById[startBtnId].render(`prev-sb-${startBtnId}`)}
-                    size="100%"
-                    height={84}
-                    label="Start Battle"
+                  <img
+                    src={`${import.meta.env.BASE_URL}assets/lobby/btn_start_battle_hd.png`}
+                    alt="Start Battle"
+                    className="h-[92px] w-full max-w-[380px] object-contain"
+                    draggable={false}
                   />
                 </button>
 
@@ -487,6 +497,123 @@ export const LobbyKitView: React.FC<LobbyKitViewProps> = ({
           <pre className="p-4 flex-1 overflow-auto font-mono text-[11.5px] leading-relaxed text-[#dfd9f7] max-h-[420px]">
             <code>{luaCode}</code>
           </pre>
+        </div>
+      </section>
+
+      {/* HD Currency Icons (Mobile-Clarity Verified) */}
+      <section className="space-y-4">
+        <div>
+          <h2 className="font-display text-2xl font-bold text-[#f4f2fb]">
+            Lobby Currency Icons — Gems & Coins (Transparent PNG)
+          </h2>
+          <p className="mt-1 text-sm text-[#a09bb8]">
+            Your trimmed and centered 512×512 RGBA icons with intact original transparency, previewed down to 16px mobile scale.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {([
+            {
+              label: 'Gems (Astral Crystal)',
+              filename: 'icon_gem_hd.png',
+              src: `${import.meta.env.BASE_URL}assets/lobby/icon_gem_hd.png`,
+              desc: 'Gold-framed blue-violet crystal diamond with a luminous cyan 4-point star core.',
+            },
+            {
+              label: 'Coins (Laurel Medallion)',
+              filename: 'icon_coin_hd.png',
+              src: `${import.meta.env.BASE_URL}assets/lobby/icon_coin_hd.png`,
+              desc: 'Tilted 3D golden medallion featuring a raised 4-point star and laurel wreath.',
+            },
+          ] as const).map((item) => (
+            <div
+              key={item.filename}
+              className="rounded-2xl border border-violet-300/12 bg-[#110e20] p-5 flex flex-col sm:flex-row items-center gap-5"
+            >
+              <div className={`h-44 w-44 rounded-xl flex items-center justify-center shrink-0 p-1.5 ${getBackdropClass(backdrop)}`}>
+                <img src={item.src} alt={item.label} className="h-full w-full object-contain" draggable={false} />
+              </div>
+
+              <div className="flex-1 min-w-0 space-y-3 w-full">
+                <div>
+                  <div className="font-display text-base font-bold text-[#f4f2fb]">{item.label}</div>
+                  <p className="text-xs text-[#9e98b6] mt-0.5">{item.desc}</p>
+                </div>
+
+                {/* Live mobile scale test strip */}
+                <div className="flex items-end gap-4 rounded-lg bg-[#0b0916] border border-violet-300/10 px-3.5 py-2.5">
+                  {[48, 36, 28, 20].map((sz) => (
+                    <div key={sz} className="flex flex-col items-center gap-1">
+                      <img
+                        src={item.src}
+                        alt=""
+                        aria-hidden="true"
+                        style={{ width: sz, height: sz }}
+                        className="object-contain"
+                        draggable={false}
+                      />
+                      <span className="font-mono text-[10px] text-[#8e88a8] tabular-nums">{sz}px</span>
+                    </div>
+                  ))}
+                </div>
+
+                <a
+                  href={item.src}
+                  download={item.filename}
+                  onClick={() => onNotify(`Downloaded ${item.filename}`)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 px-3.5 py-2 text-xs font-semibold text-white transition-colors"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Download 512×512 PNG
+                </a>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* HD Start Battle Button — 4 Interactive States Preview */}
+        <div className="rounded-2xl border border-violet-300/12 bg-[#110e20] p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="font-display text-base font-bold text-[#f4f2fb]">
+                Start Battle Button (1024×340 Transparent PNG)
+              </div>
+              <p className="text-xs text-[#9e98b6] mt-0.5">
+                Original transparent RGBA artwork with simulated Default, Hover, Pressed, and Disabled states.
+              </p>
+            </div>
+            <a
+              href={`${import.meta.env.BASE_URL}assets/lobby/btn_start_battle_hd.png`}
+              download="btn_start_battle_hd.png"
+              onClick={() => onNotify('Downloaded btn_start_battle_hd.png')}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 px-3.5 py-2 text-xs font-semibold text-white transition-colors whitespace-nowrap"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Download 1024×340 PNG
+            </a>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {([
+              { label: 'Default', cls: '' },
+              { label: 'Hover', cls: 'brightness-115 scale-[1.02] drop-shadow-[0_0_16px_rgba(232,121,249,0.52)]' },
+              { label: 'Pressed', cls: 'brightness-85 scale-[0.97]' },
+              { label: 'Disabled', cls: 'grayscale opacity-45' },
+            ] as const).map((st) => (
+              <div
+                key={st.label}
+                className={`rounded-xl p-3 flex flex-col items-center gap-2 ${getBackdropClass(backdrop)}`}
+              >
+                <img
+                  src={`${import.meta.env.BASE_URL}assets/lobby/btn_start_battle_hd.png`}
+                  alt={`Start Battle ${st.label}`}
+                  className={`h-20 w-full object-contain transition-all ${st.cls}`}
+                  draggable={false}
+                />
+                <span className="text-[11px] font-medium text-[#d8d3ec]">{st.label}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 

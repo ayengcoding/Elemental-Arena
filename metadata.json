@@ -1,0 +1,6 @@
+{
+  "name": "Elemental Arena Rarity UI System",
+  "description": "Layered transparent PNG rarity UI design system, asset studio, state previewer, and Roblox Luau exporter for Elemental Arena.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

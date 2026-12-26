@@ -176,13 +176,19 @@ export const LobbyKitView: React.FC<LobbyKitViewProps> = ({
         </div>
 
         <div className="relative rounded-2xl border border-violet-300/20 overflow-hidden bg-[#0e0721] aspect-[16/9] min-h-[420px]">
-          {/* Background + WaveOverlay */}
+          {/* Background + CharacterArtwork + WaveOverlay */}
           <SafeSvgCanvas
             markup={assetById.bg_lobby.render('prev-bg')}
             size="100%"
             height="100%"
             label="Lobby Background"
             className="absolute inset-0 object-cover"
+          />
+          <img
+            src={`${import.meta.env.BASE_URL}assets/aistudio/image_746405ff.png`}
+            alt="Rime character artwork"
+            className="pointer-events-none absolute left-[6%] bottom-0 h-[96%] w-auto max-w-[68%] object-contain object-bottom drop-shadow-[0_0_28px_rgba(56,189,248,0.35)]"
+            draggable={false}
           />
           <SafeSvgCanvas
             markup={assetById.wave_overlay.render('prev-wave')}
@@ -196,8 +202,13 @@ export const LobbyKitView: React.FC<LobbyKitViewProps> = ({
           <div className="relative z-10 flex items-center justify-between gap-4 px-4 sm:px-6 pt-3 sm:pt-4">
             {/* PlayerProfile */}
             <div className="flex items-center gap-3">
-              <div className="h-11 w-11 rounded-full border-2 border-violet-300/80 bg-[#2e1065]/90 flex items-center justify-center shrink-0">
-                <SafeSvgCanvas markup={assetById.icon_heroes.render('prev-av')} size={28} label="Avatar" />
+              <div className="h-11 w-11 rounded-full border-2 border-violet-300/80 bg-[#2e1065]/90 overflow-hidden shrink-0">
+                <img
+                  src={`${import.meta.env.BASE_URL}assets/aistudio/image_746405ff.png`}
+                  alt="Player avatar"
+                  className="h-full w-full object-cover scale-[2.3] object-[42%_22%]"
+                  draggable={false}
+                />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
@@ -269,13 +280,8 @@ export const LobbyKitView: React.FC<LobbyKitViewProps> = ({
               })}
             </div>
 
-            {/* Center transparent CharacterArtwork placeholder label */}
-            <div className="hidden lg:flex flex-1 flex-col items-center justify-center pointer-events-none select-none">
-              <div className="rounded-xl border border-dashed border-sky-300/25 bg-sky-500/5 px-4 py-2 text-center">
-                <div className="text-[11px] font-mono text-sky-200/80">Background.CharacterArtwork</div>
-                <div className="text-[10px] text-violet-200/60 mt-0.5">Drop transparent Hero cutout or ViewportFrame</div>
-              </div>
-            </div>
+            {/* Open stage space letting Rime CharacterArtwork breathe */}
+            <div className="hidden lg:block flex-1 pointer-events-none" aria-hidden="true" />
 
             {/* MainContent */}
             <div className="flex-1 lg:flex-none lg:w-[50%] flex flex-col justify-between gap-3">
@@ -290,29 +296,42 @@ export const LobbyKitView: React.FC<LobbyKitViewProps> = ({
                   />
                 </div>
                 <div className="col-span-7 relative rounded-2xl border border-sky-300/45 bg-gradient-to-br from-indigo-900/90 via-violet-900/80 to-sky-700/65 p-3 overflow-hidden">
-                  <div className="text-[10px] font-semibold text-sky-200">New Hero</div>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    <SafeSvgCanvas markup={assetById.icon_snowflake.render('prev-sf')} size={24} label="Snowflake" />
-                    <div>
-                      <div className="font-display text-lg font-bold leading-none text-white">
-                        {bannerDot === 0 ? 'Rime' : bannerDot === 1 ? 'Aeris' : 'Solari'}
-                      </div>
-                      <div className="text-[10px] text-sky-100/80 mt-0.5">
-                        {bannerDot === 0 ? 'The Glacial Aristocrat' : bannerDot === 1 ? 'Ethereal Witch' : 'Radiant Vanguard'}
+                  <img
+                    src={`${import.meta.env.BASE_URL}assets/aistudio/image_746405ff.png`}
+                    alt=""
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -right-5 -bottom-6 h-[155%] w-auto object-contain opacity-95"
+                    draggable={false}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#1c1045]/95 via-[#241457]/68 to-transparent"
+                  />
+                  <div className="relative z-10 max-w-[66%]">
+                    <div className="text-[10px] font-semibold text-sky-200">New Hero</div>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <SafeSvgCanvas markup={assetById.icon_snowflake.render('prev-sf')} size={24} label="Snowflake" />
+                      <div>
+                        <div className="font-display text-lg font-bold leading-none text-white">
+                          {bannerDot === 0 ? 'Rime' : bannerDot === 1 ? 'Aeris' : 'Solari'}
+                        </div>
+                        <div className="text-[10px] text-sky-100/85 mt-0.5">
+                          {bannerDot === 0 ? 'The Glacial Aristocrat' : bannerDot === 1 ? 'Ethereal Witch' : 'Radiant Vanguard'}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <div className="mt-2.5 flex items-center gap-1.5">
-                    {[0, 1, 2, 3].map((dot) => (
-                      <button
-                        key={dot}
-                        onClick={() => setBannerDot(dot)}
-                        aria-label={`Banner slide ${dot + 1}`}
-                        className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                          bannerDot === dot ? 'w-4 bg-white' : 'w-1.5 bg-white/40'
-                        }`}
-                      />
-                    ))}
+                    <div className="mt-2.5 flex items-center gap-1.5">
+                      {[0, 1, 2, 3].map((dot) => (
+                        <button
+                          key={dot}
+                          onClick={() => setBannerDot(dot)}
+                          aria-label={`Banner slide ${dot + 1}`}
+                          className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                            bannerDot === dot ? 'w-4 bg-white' : 'w-1.5 bg-white/40'
+                          }`}
+                        />
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
